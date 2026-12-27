@@ -1,0 +1,41 @@
+{
+  "siteSettings": {
+    "siteName": "Florist Commerce",
+    "companyName": "Example Florist",
+    "email": "hello@example.com",
+    "phone": "+1 (555) 000-0000",
+    "address": "Example City",
+    "announcementText": "Welcome to our sample shop"
+  },
+  "deliveryZone": {
+    "name": "Example Delivery Area",
+    "districts": ["Kadıköy"],
+    "fee": 75,
+    "sameDayCutoffTime": "15:00"
+  },
+  "deliverySlot": {
+    "name": "Example Afternoon Delivery",
+    "startTime": "12:00",
+    "endTime": "17:00"
+  },
+  "categories": [
+    {
+      "name": "Sample Bouquets",
+      "slug": "sample-bouquets",
+      "products": [
+        {
+          "name": "Example Garden Bouquet",
+          "slug": "example-garden-bouquet",
+          "description": "A synthetic sample bouquet for local development.",
+          "basePrice": 450
+        },
+        {
+          "name": "Example Pastel Bouquet",
+          "slug": "example-pastel-bouquet",
+          "description": "A synthetic sample bouquet for local development.",
+          "basePrice": 550
+        }
+      ]
+    }
+  ]
+}

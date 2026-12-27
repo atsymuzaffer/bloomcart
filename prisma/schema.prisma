@@ -1,0 +1,695 @@
+// Florist Commerce E-Ticaret - Prisma Şeması
+// https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Auth.js (NextAuth) çekirdek modelleri
+// ---------------------------------------------------------------------------
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Kullanıcı & Adres
+// ---------------------------------------------------------------------------
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  passwordHash  String?
+  phone         String?
+  image         String?
+  role          Role      @default(CUSTOMER)
+  permissions   String[]  @default([])
+  isSuperAdmin  Boolean   @default(false)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  addresses     Address[]
+  orders        Order[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
+  cartItems     CartItem[]
+  coupons       UserCoupon[]
+
+  @@index([email])
+}
+
+model Address {
+  id           String   @id @default(cuid())
+  userId       String
+  title        String
+  fullName     String
+  phone        String
+  city         String
+  district     String
+  neighborhood String?
+  addressLine  String
+  postalCode   String?
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Katalog: Kategori / Ürün / Varyant / Görsel / Yorum
+// ---------------------------------------------------------------------------
+
+enum HomepageBannerSize {
+  LARGE
+  MEDIUM
+  SMALL
+}
+
+model Category {
+  id                String             @id @default(cuid())
+  name              String
+  slug              String             @unique
+  image             String?            // Carousel thumbnail görseli
+  bannerImage       String?            // Kategori sayfası hero banner (desktop)
+  mobileBannerImage String?            // Kategori sayfası hero banner (mobile)
+  showOnHomepage    Boolean            @default(false)   // Ana sayfada göster
+  homepageOrder     Int                @default(0)        // Ana sayfa sıralama
+  homepageSize      HomepageBannerSize @default(MEDIUM)  // Banner boyutu
+  showInMainNav     Boolean            @default(false)   // Ana menüde sekme olarak göster
+  order             Int                @default(0)        // Genel sıralama
+  parentId          String?
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+  addons   CategoryAddon[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([parentId])
+  @@index([showOnHomepage, homepageOrder])
+}
+
+enum ProductSize {
+  SMALL
+  MEDIUM
+  LARGE
+  CUSTOM
+}
+
+model Product {
+  id               String   @id @default(cuid())
+  name             String
+  slug             String   @unique
+  description      String   @db.Text
+  categoryId       String
+  basePrice        Decimal  @db.Decimal(10, 2)
+  compareAtPrice   Decimal? @db.Decimal(10, 2)
+  sku              String?  @unique
+  isActive         Boolean  @default(true)
+  isFeatured       Boolean  @default(false)
+  careInstructions String?  @db.Text
+  occasionTags     String[]
+  flowerTypeTags   String[]
+  seoTitle         String?
+  seoDescription   String?
+  avgRating        Decimal  @default(0) @db.Decimal(2, 1)
+  reviewCount      Int      @default(0)
+  showOnHomepage   Boolean  @default(false)
+  homepageOrder    Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  category      Category         @relation(fields: [categoryId], references: [id])
+  variants      ProductVariant[]
+  images        ProductImage[]
+  addons        ProductAddon[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
+  orderItems    OrderItem[]
+
+  @@index([categoryId])
+  @@index([isActive, isFeatured])
+  @@index([isActive, showOnHomepage])
+}
+
+model ProductVariant {
+  id           String      @id @default(cuid())
+  productId    String
+  size         ProductSize @default(MEDIUM)
+  label        String?
+  sku          String?     @unique
+  price        Decimal     @db.Decimal(10, 2)
+  stock        Int         @default(0)
+  includesVase Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([productId])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  url       String
+  alt       String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  productId  String
+  userId     String
+  rating     Int
+  comment    String?  @db.Text
+  isApproved Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([userId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+// ---------------------------------------------------------------------------
+// Sepet
+// ---------------------------------------------------------------------------
+
+model CartItem {
+  id            String    @id @default(cuid())
+  userId        String?
+  sessionId     String?
+  variantId     String
+  quantity      Int       @default(1)
+  customMessage String?   @db.Text
+  deliveryDate  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user    User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionId])
+}
+
+// ---------------------------------------------------------------------------
+// Sipariş / Ödeme / Kupon / Teslimat Bölgesi
+// ---------------------------------------------------------------------------
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model Order {
+  id               String        @id @default(cuid())
+  orderNumber      String        @unique
+  userId           String?
+  addressId        String?
+  status           OrderStatus   @default(PENDING)
+  subtotal         Decimal       @db.Decimal(10, 2)
+  discount         Decimal       @default(0) @db.Decimal(10, 2)
+  deliveryFee      Decimal       @default(0) @db.Decimal(10, 2)
+  total            Decimal       @db.Decimal(10, 2)
+  deliveryDate     DateTime
+  deliveryTimeSlot String?
+  
+  // Alıcı Bilgileri
+  recipientName    String
+  recipientPhone   String
+  customerEmail    String?
+  
+  // Sipariş Veren Bilgileri
+  senderName       String?
+  senderPhone      String?
+  senderEmail      String?
+  isAnonymous      Boolean       @default(false)
+  ribbonColor      String?
+  
+  cardMessage             String?       @db.Text
+  giftNoteEditableUntil   DateTime?
+  orderAccessToken        String?
+  adminNote               String?       @db.Text
+  
+  // Adres anlık görüntüsü: kullanıcı adresi sonradan değiştirse/silse de sipariş kaydı bozulmaz
+  addressSnapshot  Json
+  paymentStatus    PaymentStatus @default(PENDING)
+  paymentProvider  String        @default("IYZICO")
+  paymentRef       String?
+  couponCode       String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  user          User?                @relation(fields: [userId], references: [id])
+  address       Address?             @relation(fields: [addressId], references: [id])
+  items         OrderItem[]
+  payments      Payment[]
+  statusHistory OrderStatusHistory[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([deliveryDate])
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  note      String?
+  updatedBy String?     @default("Sistem")
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+model OrderItem {
+  id                  String  @id @default(cuid())
+  orderId             String
+  productId           String
+  variantId           String
+  productNameSnapshot String
+  unitPrice           Decimal @db.Decimal(10, 2)
+  quantity            Int
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product        @relation(fields: [productId], references: [id])
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@index([orderId])
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  orderId     String
+  provider    String        @default("IYZICO")
+  providerRef String?
+  status      PaymentStatus @default(PENDING)
+  amount      Decimal       @db.Decimal(10, 2)
+  rawResponse Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum CouponScope {
+  ALL
+  CATEGORY
+  PRODUCT
+}
+
+enum CouponTargetAudience {
+  ALL_PUBLIC
+  ALL_CUSTOMERS
+  NEW_CUSTOMERS
+  ACTIVE_CUSTOMERS
+  INACTIVE_CUSTOMERS
+}
+
+model Coupon {
+  id             String                @id @default(cuid())
+  code           String                @unique
+  title          String?
+  description    String?
+  type           DiscountType
+  value          Decimal               @db.Decimal(10, 2)
+  minOrderAmount Decimal?              @db.Decimal(10, 2)
+  maxDiscount    Decimal?              @db.Decimal(10, 2)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  usageLimit     Int?
+  usedCount      Int                   @default(0)
+  isActive       Boolean               @default(true)
+  
+  // Kapsam (Hangi ürün/kategorilerde geçerli)
+  scope          CouponScope           @default(ALL)
+  categoryIds    String[]              @default([])
+  productIds     String[]              @default([])
+
+  // Hedef Kitle Dağıtımı
+  targetAudience CouponTargetAudience  @default(ALL_PUBLIC)
+
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  userCoupons    UserCoupon[]
+}
+
+model UserCoupon {
+  id        String    @id @default(cuid())
+  userId    String
+  couponId  String
+  isUsed    Boolean   @default(false)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, couponId])
+  @@index([userId])
+  @@index([couponId])
+}
+
+model DeliveryZone {
+  id                String   @id @default(cuid())
+  name              String
+  districts         String[]
+  fee               Decimal  @db.Decimal(10, 2)
+  sameDayCutoffTime String // "14:00" formatında
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model DeliverySlot {
+  id          String   @id @default(cuid())
+  name        String   // "09:00 - 12:00 (Öğleden Önce)"
+  startTime   String   // "09:00"
+  endTime     String   // "12:00"
+  maxCapacity Int      @default(50)
+  isAvailable Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Mağaza Ayarları, CMS, Banner ve İçerik Yönetimi
+// ---------------------------------------------------------------------------
+
+model SiteSettings {
+  id                     String   @id @default("default")
+  siteName               String   @default("Florist Commerce")
+  companyName            String   @default("Example Florist")
+  logoUrl                String?
+  mobileLogoUrl          String?
+  footerLogoUrl          String?
+  darkLogoUrl            String?
+  faviconUrl             String?
+  phone                  String   @default("+1 (555) 000-0000")
+  whatsapp               String?
+  email                  String   @default("hello@example.com")
+  address                String   @default("Example City")
+  freeShippingThreshold  Decimal  @default(1500) @db.Decimal(10, 2)
+  sameDayCutoffDefault   String   @default("17:00")
+  minOrderAmount         Decimal  @default(250) @db.Decimal(10, 2)
+  footerAboutText          String?  @default("Sevdiklerinize en taze duyguları, usta çiçekçilerimizin hazırladığı butik çiçek aranjmanları ve aynı gün teslimat güvencesiyle ulaştırıyoruz.")
+  footerCopyrightText      String?  @default("Example Florist. Tüm hakları saklıdır.")
+  footerSecurityText       String?  @default("256-Bit SSL Güvenli Ödeme")
+  footerPaymentMethodsText String?  @default("MasterCard / Visa / Troy / İyzico")
+  footerCol1Title          String?  @default("Kategoriler")
+  footerCol2Title          String?  @default("Müşteri Hizmetleri")
+  footerCol3Title          String?  @default("Kurumsal")
+  
+  // Üst Duyuru Barı
+  announcementText       String?  @default("1500 TL Üzeri Siparişlerde Ücretsiz Aynı Gün Teslimat! Kod: BAHAR10 ile %10 İndirim")
+  announcementActive     Boolean  @default(true)
+  announcementUrl        String?  @default("/kategori/tum-cicekler")
+
+  // Sosyal Medya
+  instagramUrl           String?
+  facebookUrl            String?
+  twitterUrl             String?
+  youtubeUrl             String?
+  tiktokUrl              String?
+
+  // SEO
+  metaTitle              String?  @default("Florist Commerce | Türkiye'nin En Taze Çiçek & Hediye Platformu")
+  metaDescription        String?  @default("Aynı gün teslimatlı taze çiçek buketleri, orkideler, saksı çiçekleri ve özel tasarım aranjmanlar.")
+  ogImageUrl             String?
+
+  // İyzico Ödeme Entegrasyonu (Admin Panelinden Yönetilebilir)
+  iyzicoEnabled          Boolean  @default(false)
+  iyzicoTestMode         Boolean  @default(true)
+  iyzicoApiKey           String?
+  iyzicoSecretKey        String?
+  iyzicoBaseUrl          String?  @default("https://sandbox-api.iyzipay.com")
+
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model NavigationItem {
+  id         String   @id @default(cuid())
+  label      String
+  href       String
+  badgeText  String?
+  order      Int      @default(0)
+  isActive   Boolean  @default(true)
+  isMegaMenu Boolean  @default(false)
+  parentId   String?
+  menuLocation String?  @default("HEADER_MAIN")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Banner {
+  id           String    @id @default(cuid())
+  title        String
+  subtitle     String?
+  desktopImage String
+  mobileImage  String?
+  buttonText   String?   @default("Hemen İncele")
+  buttonUrl    String?   @default("/kategori/tum-cicekler")
+  location     String    @default("TOP") // "TOP" | "BOTTOM"
+  order        Int       @default(0)
+  isActive     Boolean   @default(true)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  fullName  String
+  email     String
+  phone     String?
+  subject   String
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  replyNote String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Page {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  content         String   @db.Text
+  metaTitle       String?
+  metaDescription String?
+  isPublished     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  content     String    @db.Text
+  coverImage  String?
+  isPublished Boolean   @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model HomeSection {
+  id        String    @id @default(cuid())
+  type      String // "HERO" | "BANNER" | "FEATURED_COLLECTION" ...
+  title     String?
+  subtitle  String?
+  image     String?
+  linkUrl   String?
+  order     Int       @default(0)
+  isActive  Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  settings  Json?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model GiftNoteTemplate {
+  id        String   @id @default(cuid())
+  category  String   // "Doğum Günü", "Yıldönümü", "Aşk / Romantik", "Tebrik / Yeni İş", "Özür", "Geçmiş Olsun", "Genel"
+  title     String
+  message   String   @db.Text
+  isActive  Boolean  @default(true)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model AdminAuditLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  adminName String?
+  action    String   // "UPDATE_SETTINGS", "UPDATE_ORDER_STATUS", "DELETE_PRODUCT", etc.
+  target    String   // "Order", "Product", "SiteSettings", "Category"
+  targetId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@index([createdAt])
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  url       String
+  publicId  String?
+  altText   String?
+  folder    String?
+  width     Int?
+  height    Int?
+  format    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Addon {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  price       Decimal  @db.Decimal(10, 2)
+  image       String?
+  isActive    Boolean  @default(true)
+  targetType  String   @default("ALL") // "ALL" | "CATEGORY" | "PRODUCT"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  products    ProductAddon[]
+  categories  CategoryAddon[]
+}
+
+model ProductAddon {
+  productId String
+  addonId   String
+  createdAt DateTime @default(now())
+  
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  addon     Addon   @relation(fields: [addonId], references: [id], onDelete: Cascade)
+
+  @@id([productId, addonId])
+  @@index([addonId])
+}
+
+model CategoryAddon {
+  categoryId String
+  addonId    String
+  createdAt  DateTime @default(now())
+
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  addon      Addon    @relation(fields: [addonId], references: [id], onDelete: Cascade)
+
+  @@id([categoryId, addonId])
+  @@index([addonId])
+}
