@@ -1,4 +1,4 @@
-# Florist Commerce
+# Bloomcart
 
 A full-stack, Turkish-language flower and gift shop. This repository contains the application source, with a small synthetic catalog for local development.
 
@@ -11,6 +11,8 @@ A full-stack, Turkish-language flower and gift shop. This repository contains th
 Use Node.js 24, npm, and a local PostgreSQL database. Use a disposable database for sample data; do not point the setup or exporter at production.
 
 ```sh
+git clone https://github.com/atsymuzaffer/bloomcart.git
+cd bloomcart
 npm ci
 cp .env.example .env
 ```
