@@ -1,30 +1,20 @@
-import { auth } from "@/lib/auth";
+import { requirePagePermission } from "@/lib/authz";
+import { PageHeader } from "@/components/admin/page-header";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
 import { MediaLibrary } from "@/components/admin/media-library";
 
-export const metadata = {
-  title: "Medya Kütüphanesi | Florist Commerce Admin",
-};
+export const metadata = { title: "Görseller" };
 
 export default async function MediaPage() {
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "STAFF")) {
-    redirect("/admin/login");
-  }
+  await requirePagePermission("cms.view");
 
   const media = await prisma.mediaAsset.findMany({
     orderBy: { createdAt: "desc" },
   });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Medya Kütüphanesi</h1>
-        <p className="text-muted-foreground mt-2">
-          Ürün ve banner görsellerini buradan yönetebilir, yeni görsel yükleyebilirsiniz.
-        </p>
-      </div>
+    <div>
+      <PageHeader title="Görseller" text="Yüklediğiniz tüm görseller." />
 
       <MediaLibrary initialMedia={media} />
     </div>

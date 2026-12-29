@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { Plus, PencilSimple, Trash, Globe, ArrowSquareOut, FolderSimple, Flower, MagnifyingGlass } from "@phosphor-icons/react/ssr";
+import { Plus, PencilSimple, Trash, Globe, ArrowSquareOut, FolderSimple, MagnifyingGlass } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,8 +13,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  } from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -57,14 +56,11 @@ const emptyForm = {
   showInMainNav: false,
 };
 
-import { MediaPickerModal } from "@/components/admin/media-picker-modal";
 
 export function CategoryManager({ categories }: { categories: CategoryData[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
-  const [activeMediaTarget, setActiveMediaTarget] = useState<"image" | "bannerImage" | "mobileBannerImage" | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -116,7 +112,7 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
     });
     setIsSubmitting(false);
     if (!result.success) {
-      alert((result as any).error ?? "Hata oluştu");
+      alert(("error" in result && result.error) || "Kategori kaydedilemedi.");
       return;
     }
     setOpen(false);
@@ -133,24 +129,24 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
   return (
     <div className="flex flex-col gap-5">
       {/* Arama Barı & Buton */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-border">
         <div className="relative flex-1 max-w-md">
-          <MagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <MagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Kategori adı veya slug ile ara..."
-            className="pl-10 rounded-2xl text-xs h-10 border-slate-200 bg-slate-50/50"
+            className="pl-10 rounded-xl text-sm h-10 border-border bg-secondary"
           />
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3.5 py-2 rounded-2xl">
+          <span className="text-sm font-bold text-muted-foreground bg-secondary px-3.5 py-2 rounded-xl">
             {filteredCategories.length} / {categories.length} Kategori
           </span>
           <Button
             onClick={openCreate}
-            className="rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs gap-2 h-10 px-5 shadow-sm"
+            className="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm gap-2 h-10 px-5 "
           >
             <Plus className="h-4 w-4" weight="bold" />
             <span>Yeni Kategori Ekle</span>
@@ -158,22 +154,22 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl bg-white border border-slate-200 shadow-xs">
+      <div className="overflow-x-auto rounded-xl bg-white border border-border">
         <Table>
           <TableHeader>
-            <TableRow className="bg-slate-50/70 border-b border-slate-200">
-              <TableHead className="font-bold text-slate-800 text-xs py-3.5 pl-4">Kategori</TableHead>
-              <TableHead className="font-bold text-slate-800 text-xs py-3.5">Slug</TableHead>
-              <TableHead className="font-bold text-slate-800 text-xs py-3.5">Üst Kategori</TableHead>
-              <TableHead className="font-bold text-slate-800 text-xs py-3.5">Ürün Sayısı</TableHead>
-              <TableHead className="font-bold text-slate-800 text-xs py-3.5">Ana Sayfa</TableHead>
-              <TableHead className="font-bold text-slate-800 text-xs py-3.5 pr-4 text-right">İşlemler</TableHead>
+            <TableRow className="bg-secondary border-b border-border">
+              <TableHead className="font-bold text-foreground text-sm py-3.5 pl-4">Kategori</TableHead>
+              <TableHead className="font-bold text-foreground text-sm py-3.5">Slug</TableHead>
+              <TableHead className="font-bold text-foreground text-sm py-3.5">Üst Kategori</TableHead>
+              <TableHead className="font-bold text-foreground text-sm py-3.5">Ürün Sayısı</TableHead>
+              <TableHead className="font-bold text-foreground text-sm py-3.5">Ana Sayfa</TableHead>
+              <TableHead className="font-bold text-foreground text-sm py-3.5 pr-4 text-right">İşlemler</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredCategories.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-12 text-slate-500 text-xs">
+                <TableCell colSpan={6} className="text-center py-12 text-muted-foreground text-sm">
                   Aramanıza uygun kategori bulunamadı.
                 </TableCell>
               </TableRow>
@@ -183,16 +179,16 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
                 const parent = categories.find((c) => c.id === category.parentId);
 
                 return (
-                  <TableRow key={category.id} className="hover:bg-slate-50/80 transition-colors border-b border-slate-100">
+                  <TableRow key={category.id} className="hover:bg-secondary transition-colors border-b border-border">
                     {/* Görsel ve Kategori Adı */}
                     <TableCell className="py-3 pl-4">
                       <div className="flex items-center gap-3">
-                        <div className="relative h-12 w-12 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                        <div className="relative h-12 w-12 rounded-xl overflow-hidden bg-secondary border border-border shrink-0">
                           {thumb ? (
                             <Image src={thumb} alt={category.name} fill unoptimized className="object-cover" />
                           ) : (
-                            <div className="h-full w-full flex items-center justify-center text-slate-400 bg-slate-50">
-                              <FolderSimple className="h-5 w-5 text-slate-400" />
+                            <div className="h-full w-full flex items-center justify-center text-muted-foreground bg-secondary">
+                              <FolderSimple className="h-5 w-5 text-muted-foreground" />
                             </div>
                           )}
                         </div>
@@ -201,11 +197,11 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
                           <button
                             type="button"
                             onClick={() => openEdit(category)}
-                            className="font-bold text-xs text-slate-900 hover:text-emerald-700 transition-colors block text-left cursor-pointer truncate max-w-[220px]"
+                            className="font-bold text-sm text-foreground hover:text-emerald-700 transition-colors block text-left cursor-pointer truncate max-w-[220px]"
                           >
                             {category.name}
                           </button>
-                          <div className="text-[11px] text-slate-400 mt-0.5">
+                          <div className="text-sm text-muted-foreground mt-0.5">
                             Sıra: #{category.order}
                           </div>
                         </div>
@@ -213,26 +209,26 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
                     </TableCell>
 
                     {/* Slug */}
-                    <TableCell className="text-xs text-slate-600 font-mono">
-                      <span className="bg-slate-100 px-2 py-0.5 rounded-md text-[11px]">
+                    <TableCell className="text-sm text-muted-foreground font-mono">
+                      <span className="bg-secondary px-2 py-0.5 rounded-md text-sm">
                         /{category.slug}
                       </span>
                     </TableCell>
 
                     {/* Üst Kategori */}
-                    <TableCell className="text-xs text-slate-700 font-medium">
+                    <TableCell className="text-sm text-foreground font-medium">
                       {parent ? (
-                        <span className="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-lg text-[11px] font-semibold">
+                        <span className="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-lg text-sm font-semibold">
                           {parent.name}
                         </span>
                       ) : (
-                        <span className="text-slate-400 text-xs font-semibold">Ana Kategori</span>
+                        <span className="text-muted-foreground text-sm font-semibold">Ana Kategori</span>
                       )}
                     </TableCell>
 
                     {/* Ürün Sayısı */}
                     <TableCell>
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                      <span className="px-2.5 py-1 rounded-full text-sm font-bold bg-secondary text-foreground border border-border">
                         {category.productCount} Ürün
                       </span>
                     </TableCell>
@@ -240,12 +236,12 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
                     {/* Ana Sayfa Vitrini */}
                     <TableCell>
                       {category.showOnHomepage ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-sm font-bold text-emerald-700">
                           <Globe className="h-3 w-3" />
                           <span>#{category.homepageOrder} Gösteriliyor</span>
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400 font-semibold">—</span>
+                        <span className="text-sm text-muted-foreground font-semibold">—</span>
                       )}
                     </TableCell>
 
@@ -256,7 +252,7 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
                         <Link
                           href={`/kategori/${category.slug}`}
                           target="_blank"
-                          className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                          className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                           title="Mağazada Gör"
                         >
                           <ArrowSquareOut className="h-4 w-4" />
@@ -266,7 +262,7 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
                         <button
                           type="button"
                           onClick={() => openEdit(category)}
-                          className="p-2 rounded-xl text-slate-700 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                          className="p-2 rounded-xl text-foreground hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
                           title="Kategoriyi Düzenle"
                         >
                           <PencilSimple className="h-4 w-4" />
@@ -292,41 +288,41 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl p-6 bg-white border border-slate-200 shadow-2xl">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl p-6 bg-white border border-border ">
           <DialogHeader>
-            <DialogTitle className="text-xl font-black text-slate-900">
+            <DialogTitle className="text-xl font-semibold text-foreground">
               {form.id ? "Kategoriyi Düzenle" : "Yeni Kategori Ekle"}
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-5 mt-2">
             {/* 1. Temel Bilgiler */}
-            <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 space-y-4 w-full min-w-0 max-w-full">
-              <div className="text-xs font-bold text-slate-900 border-b border-slate-200 pb-2">
+            <div className="bg-secondary border border-border rounded-xl p-4 space-y-4 w-full min-w-0 max-w-full">
+              <div className="text-sm font-bold text-foreground border-b border-border pb-2">
                 1. Temel Kategori Bilgileri
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4 w-full min-w-0">
                 <div className="space-y-1.5 w-full min-w-0">
-                  <Label htmlFor="cat-name" className="text-xs font-bold text-slate-800">Kategori Adı *</Label>
+                  <Label htmlFor="cat-name" className="text-sm font-bold text-foreground">Kategori Adı *</Label>
                   <input
                     id="cat-name"
                     required
                     value={form.name}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                    className="w-full min-w-0 rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 shadow-2xs focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden"
+                    className="w-full min-w-0 rounded-xl border border-border bg-white p-2.5 text-sm text-foreground focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden"
                     placeholder="Örn: Doğum Günü Çiçekleri"
                   />
                 </div>
 
                 <div className="space-y-1.5 w-full min-w-0">
-                  <Label htmlFor="cat-slug" className="text-xs font-bold text-slate-800">URL Slug *</Label>
+                  <Label htmlFor="cat-slug" className="text-sm font-bold text-foreground">URL Slug *</Label>
                   <input
                     id="cat-slug"
                     required
                     value={form.slug}
                     onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                    className="w-full min-w-0 rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 font-mono shadow-2xs focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden"
+                    className="w-full min-w-0 rounded-xl border border-border bg-white p-2.5 text-sm text-foreground font-mono focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden"
                     placeholder="dogum-gunu-cicekleri"
                   />
                 </div>
@@ -334,12 +330,12 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
 
               <div className="grid sm:grid-cols-2 gap-4 w-full min-w-0">
                 <div className="space-y-1.5 w-full min-w-0">
-                  <Label htmlFor="cat-parent" className="text-xs font-bold text-slate-800">Üst Kategori</Label>
+                  <Label htmlFor="cat-parent" className="text-sm font-bold text-foreground">Üst Kategori</Label>
                   <select
                     id="cat-parent"
                     value={form.parentId}
                     onChange={(e) => setForm((f) => ({ ...f, parentId: e.target.value }))}
-                    className="w-full min-w-0 rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 shadow-2xs focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden"
+                    className="w-full min-w-0 rounded-xl border border-border bg-white p-2.5 text-sm text-foreground focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden"
                   >
                     <option value="">Yok (Ana Kategori)</option>
                     {categories
@@ -353,22 +349,22 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
                 </div>
 
                 <div className="space-y-1.5 w-full min-w-0">
-                  <Label htmlFor="cat-order" className="text-xs font-bold text-slate-800">Menü Sıralaması</Label>
+                  <Label htmlFor="cat-order" className="text-sm font-bold text-foreground">Menü Sıralaması</Label>
                   <input
                     id="cat-order"
                     type="number"
                     min={0}
                     value={form.order}
                     onChange={(e) => setForm((f) => ({ ...f, order: Number(e.target.value) }))}
-                    className="w-full min-w-0 rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 shadow-2xs focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden"
+                    className="w-full min-w-0 rounded-xl border border-border bg-white p-2.5 text-sm text-foreground focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 focus:outline-hidden"
                   />
                 </div>
               </div>
             </div>
 
             {/* 2. Görsel Alanları */}
-            <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 space-y-4 w-full min-w-0 max-w-full">
-              <div className="text-xs font-bold text-slate-900 border-b border-slate-200 pb-2">
+            <div className="bg-secondary border border-border rounded-xl p-4 space-y-4 w-full min-w-0 max-w-full">
+              <div className="text-sm font-bold text-foreground border-b border-border pb-2">
                 2. Kategori Görselleri
               </div>
 
@@ -398,31 +394,31 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
             </div>
 
             {/* 3. Gösterim Ayarları */}
-            <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 space-y-3.5 w-full min-w-0 max-w-full">
-              <div className="text-xs font-bold text-slate-900 border-b border-slate-200 pb-2">
+            <div className="bg-secondary border border-border rounded-xl p-4 space-y-3.5 w-full min-w-0 max-w-full">
+              <div className="text-sm font-bold text-foreground border-b border-border pb-2">
                 3. Menü ve Ana Sayfa Gösterim Ayarları
               </div>
 
-              <label className="flex items-center gap-3 cursor-pointer p-2 rounded-xl bg-white border border-slate-200 w-full min-w-0">
+              <label className="flex items-center gap-3 cursor-pointer p-2 rounded-xl bg-white border border-border w-full min-w-0">
                 <input
                   type="checkbox"
                   checked={form.showInMainNav}
                   onChange={(e) => setForm((f) => ({ ...f, showInMainNav: e.target.checked }))}
-                  className="h-4 w-4 rounded-md border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
+                  className="h-4 w-4 rounded-md border-border text-emerald-600 focus:ring-emerald-500 shrink-0"
                 />
-                <span className="text-xs font-bold text-slate-800 truncate">
+                <span className="text-sm font-bold text-foreground truncate">
                   Üst Header Menüde Sekme Olarak Göster
                 </span>
               </label>
 
-              <label className="flex items-center gap-3 cursor-pointer p-2 rounded-xl bg-white border border-slate-200 w-full min-w-0">
+              <label className="flex items-center gap-3 cursor-pointer p-2 rounded-xl bg-white border border-border w-full min-w-0">
                 <input
                   type="checkbox"
                   checked={form.showOnHomepage}
                   onChange={(e) => setForm((f) => ({ ...f, showOnHomepage: e.target.checked }))}
-                  className="h-4 w-4 rounded-md border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
+                  className="h-4 w-4 rounded-md border-border text-emerald-600 focus:ring-emerald-500 shrink-0"
                 />
-                <span className="text-xs font-bold text-slate-800 truncate">
+                <span className="text-sm font-bold text-foreground truncate">
                   Ana Sayfada &quot;Öne Çıkan Kategori Kartı&quot; Olarak Göster
                 </span>
               </label>
@@ -430,24 +426,24 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
               {form.showOnHomepage && (
                 <div className="grid sm:grid-cols-2 gap-4 p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 w-full min-w-0">
                   <div className="space-y-1.5 w-full min-w-0">
-                    <Label htmlFor="cat-hp-order" className="text-xs font-bold text-emerald-950">Ana Sayfa Sırası</Label>
+                    <Label htmlFor="cat-hp-order" className="text-sm font-bold text-emerald-950">Ana Sayfa Sırası</Label>
                     <input
                       id="cat-hp-order"
                       type="number"
                       min={0}
                       value={form.homepageOrder}
                       onChange={(e) => setForm((f) => ({ ...f, homepageOrder: Number(e.target.value) }))}
-                      className="w-full min-w-0 rounded-xl border border-emerald-300 bg-white p-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500"
+                      className="w-full min-w-0 rounded-xl border border-emerald-300 bg-white p-2 text-sm text-foreground focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
 
                   <div className="space-y-1.5 w-full min-w-0">
-                    <Label htmlFor="cat-hp-size" className="text-xs font-bold text-emerald-950">Kart Boyutu</Label>
+                    <Label htmlFor="cat-hp-size" className="text-sm font-bold text-emerald-950">Kart Boyutu</Label>
                     <select
                       id="cat-hp-size"
                       value={form.homepageSize}
-                      onChange={(e) => setForm((f) => ({ ...f, homepageSize: e.target.value as any }))}
-                      className="w-full min-w-0 rounded-xl border border-emerald-300 bg-white p-2 text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500"
+                      onChange={(e) => setForm((f) => ({ ...f, homepageSize: e.target.value as typeof f.homepageSize }))}
+                      className="w-full min-w-0 rounded-xl border border-emerald-300 bg-white p-2 text-sm text-foreground focus:ring-2 focus:ring-emerald-500"
                     >
                       <option value="LARGE">Büyük (2 Kolon Genişliğinde)</option>
                       <option value="MEDIUM">Orta (Standart 3 Kolon)</option>
@@ -459,19 +455,19 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
             </div>
 
             {/* Butonlar */}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                className="rounded-xl text-xs px-4"
+                className="rounded-xl text-sm px-4"
               >
                 Vazgeç
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-6 py-2.5 shadow-xs"
+                className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm px-6 py-2.5"
               >
                 {isSubmitting ? "Kaydediliyor..." : form.id ? "Değişiklikleri Kaydet" : "Kategoriyi Oluştur"}
               </Button>
@@ -479,15 +475,6 @@ export function CategoryManager({ categories }: { categories: CategoryData[] }) 
           </form>
         </DialogContent>
       </Dialog>
-      <MediaPickerModal 
-        open={mediaPickerOpen} 
-        onOpenChange={setMediaPickerOpen} 
-        onSelect={(url) => {
-          if (activeMediaTarget) {
-            setForm((f) => ({ ...f, [activeMediaTarget]: url }));
-          }
-        }} 
-      />
     </div>
   );
 }

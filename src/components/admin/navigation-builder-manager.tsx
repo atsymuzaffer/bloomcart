@@ -27,8 +27,6 @@ import {
   Columns,
   FloppyDisk,
   BookmarkSimple,
-  Tag,
-  Sparkle,
   LockKey
 } from "@phosphor-icons/react/ssr";
 import {
@@ -118,7 +116,7 @@ export function NavigationBuilderManager({
     setSavingTitle(true);
     setTitleSuccess(null);
 
-    const payload: any = {};
+    const payload: { footerCol1Title?: string; footerCol2Title?: string; footerCol3Title?: string } = {};
     if (activeTab === "FOOTER_1") payload.footerCol1Title = colTitleInput.trim();
     if (activeTab === "FOOTER_2") payload.footerCol2Title = colTitleInput.trim();
     if (activeTab === "FOOTER_3") payload.footerCol3Title = colTitleInput.trim();
@@ -158,7 +156,7 @@ export function NavigationBuilderManager({
       id: "HEADER_MAIN", 
       label: "Üst Menü (Header)",
       icon: Desktop,
-      description: "Sitenin en üstündeki yatay menü barı. Toplam maksimum 11 alan desteklenir (Kategoriler Mega Menü, 9 Özel Link ve İndirimdekiler Butonu)."
+      description: "Sitenin üstündeki menü. En fazla 11 bağlantı sığar."
     },
     { 
       id: "FOOTER_1", 
@@ -313,21 +311,21 @@ export function NavigationBuilderManager({
               key={section.id}
               type="button"
               onClick={() => handleTabChange(section.id)}
-              className={`flex flex-col text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+              className={`flex flex-col text-left p-4 rounded-xl border transition-all cursor-pointer ${
                 isActive 
-                  ? "bg-emerald-50/80 border-emerald-500 shadow-sm ring-1 ring-emerald-500" 
-                  : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                  ? "bg-emerald-50/80 border-emerald-500 ring-1 ring-emerald-500" 
+                  : "bg-white border-border hover:border-border hover:bg-secondary"
               }`}
             >
               <div className="flex items-center justify-between w-full mb-2">
-                <div className={`h-8 w-8 rounded-xl flex items-center justify-center ${isActive ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600"}`}>
+                <div className={`h-8 w-8 rounded-xl flex items-center justify-center ${isActive ? "bg-emerald-600 text-white" : "bg-secondary text-muted-foreground"}`}>
                   <Icon className="h-4 w-4" weight="bold" />
                 </div>
-                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${isActive ? "bg-emerald-200 text-emerald-900" : "bg-slate-100 text-slate-600"}`}>
+                <span className={`text-sm font-bold px-2 py-0.5 rounded-full ${isActive ? "bg-emerald-200 text-emerald-900" : "bg-secondary text-muted-foreground"}`}>
                   {count} {section.id === "HEADER_MAIN" ? "/ 11 Alan" : "Link"}
                 </span>
               </div>
-              <h3 className={`font-bold text-xs sm:text-sm ${isActive ? "text-emerald-950" : "text-slate-900"}`}>
+              <h3 className={`font-bold text-sm sm:text-sm ${isActive ? "text-emerald-950" : "text-foreground"}`}>
                 {section.label}
               </h3>
             </button>
@@ -336,19 +334,19 @@ export function NavigationBuilderManager({
       </div>
 
       {/* 2. Aktif Menü Yönetim Alanı */}
-      <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-7 shadow-2xs space-y-6">
+      <div className="rounded-xl border border-border bg-white p-6 sm:p-7 space-y-6">
         
         {/* Sütun Başlığı Düzenleme Kartı (Footer Sekmeleri İçin) */}
         {activeTab !== "HEADER_MAIN" && (
-          <div className="bg-slate-50 rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="bg-secondary rounded-xl border border-border p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-0.5">
               <div className="flex items-center gap-2">
                 <PencilSimple className="h-4 w-4 text-emerald-700" weight="bold" />
-                <Label className="text-xs font-bold text-slate-900">
+                <Label className="text-sm font-bold text-foreground">
                   Sitede Görünen Sütun Başlığı
                 </Label>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 Sitenizin alt kısmında bu sütunun üzerinde büyük harflerle görünecek başlığı buradan özelleştirebilirsiniz.
               </p>
             </div>
@@ -357,7 +355,7 @@ export function NavigationBuilderManager({
               <Input
                 value={colTitleInput}
                 onChange={(e) => setColTitleInput(e.target.value)}
-                className="w-full sm:w-64 rounded-xl text-xs font-semibold bg-white"
+                className="w-full sm:w-64 rounded-xl text-sm font-semibold bg-white"
                 placeholder="Örn: Kategoriler"
               />
               <Button
@@ -374,27 +372,27 @@ export function NavigationBuilderManager({
         )}
 
         {titleSuccess && (
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-semibold text-emerald-800 flex items-center gap-2">
+          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-sm font-semibold text-emerald-800 flex items-center gap-2">
             <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" weight="fill" />
             <span>{titleSuccess}</span>
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-border">
           <div>
             <div className="flex items-center gap-2.5">
-              <h2 className="font-heading text-lg sm:text-xl font-bold text-slate-900">
+              <h2 className="font-heading text-lg sm:text-xl font-bold text-foreground">
                 {currentSection.label} Bağlantıları
               </h2>
               {isHeader && (
-                <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                <span className={`text-sm font-bold px-2.5 py-0.5 rounded-full ${
                   isMaxReached ? "bg-amber-100 text-amber-800 border border-amber-300" : "bg-emerald-100 text-emerald-800"
                 }`}>
                   {currentItems.length} / 11 Alan Dolu
                 </span>
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-1 max-w-xl leading-relaxed">
+            <p className="text-sm text-muted-foreground mt-1 max-w-xl leading-relaxed">
               {currentSection.description}
             </p>
           </div>
@@ -402,21 +400,21 @@ export function NavigationBuilderManager({
           <Button 
             onClick={handleOpenAddModal}
             disabled={isMaxReached}
-            className={`rounded-xl font-bold text-xs gap-2 shrink-0 h-10 px-4 shadow-sm cursor-pointer ${
-              isMaxReached ? "bg-slate-200 text-slate-400 cursor-not-allowed" : "bg-emerald-700 hover:bg-emerald-800 text-white"
+            className={`rounded-xl font-bold text-sm gap-2 shrink-0 h-10 px-4 cursor-pointer ${
+              isMaxReached ? "bg-slate-200 text-muted-foreground cursor-not-allowed" : "bg-emerald-700 hover:bg-emerald-800 text-white"
             }`}
           >
             <Plus className="h-4 w-4" weight="bold" />
-            {isMaxReached ? "Maksimum 11 Alan Dolu" : "+ Menüye Link Ekle"}
+            {isMaxReached ? "Menü dolu (11 bağlantı)" : "Bağlantı ekle"}
           </Button>
         </div>
 
         {/* Link Listesi */}
         <div className="space-y-2.5">
           {currentItems.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 py-12 text-center text-muted-foreground">
-              <p className="text-xs font-semibold">Bu menüde henüz eklenmiş bağlantı bulunmuyor.</p>
-              <p className="text-[11px] mt-1">Yukarıdaki &quot;+ Menüye Link Ekle&quot; butonuna basarak bağlantı ekleyebilirsiniz.</p>
+            <div className="rounded-xl border border-dashed border-border py-12 text-center text-muted-foreground">
+              <p className="text-sm font-semibold">Bu menü şimdi kategorilerinizden otomatik oluşuyor.</p>
+              <p className="text-sm mt-1">Bağlantı eklerseniz menüde yalnızca ekledikleriniz görünür.</p>
             </div>
           ) : (
             currentItems.map((item, index) => {
@@ -425,35 +423,35 @@ export function NavigationBuilderManager({
               return (
                 <div 
                   key={item.id}
-                  className={`flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border transition-all gap-3 ${
+                  className={`flex items-center justify-between p-3.5 sm:p-4 rounded-xl border transition-all gap-3 ${
                     isSys 
-                      ? "bg-slate-50/90 border-slate-200/90 hover:border-emerald-300" 
-                      : "bg-white border-slate-100 hover:border-slate-200 hover:bg-slate-50/50"
+                      ? "bg-secondary border-border hover:border-emerald-300" 
+                      : "bg-white border-border hover:border-border hover:bg-secondary"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <span className="h-6 w-6 rounded-lg bg-white border border-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold shrink-0">
+                    <span className="h-6 w-6 rounded-lg bg-white border border-border text-muted-foreground flex items-center justify-center text-sm font-bold shrink-0">
                       {index + 1}
                     </span>
                     
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-bold text-xs sm:text-sm text-slate-900 truncate">
+                        <p className="font-bold text-sm sm:text-sm text-foreground truncate">
                           {item.label}
                         </p>
                         {isSys && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">
+                          <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">
                             <LockKey className="h-3 w-3 text-emerald-700" weight="bold" />
                             Sistem Temel Öğesi (Silinemez)
                           </span>
                         )}
                         {!item.isActive && (
-                          <span className="text-[10px] font-bold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded-md">
+                          <span className="text-sm font-bold text-muted-foreground bg-slate-200/80 px-2 py-0.5 rounded-md">
                             Pasif (Gizli)
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 font-mono truncate mt-0.5">
+                      <p className="text-sm text-muted-foreground font-mono truncate mt-0.5">
                         {item.href}
                       </p>
                     </div>
@@ -461,8 +459,8 @@ export function NavigationBuilderManager({
 
                   <div className="flex items-center gap-3 shrink-0">
                     {/* Aktif / Pasif Toggle Switch */}
-                    <div className="flex items-center gap-2 border-r border-slate-200 pr-3">
-                      <Label htmlFor={`switch-${item.id}`} className="text-[11px] font-semibold text-slate-600 cursor-pointer hidden sm:inline">
+                    <div className="flex items-center gap-2 border-r border-border pr-3">
+                      <Label htmlFor={`switch-${item.id}`} className="text-sm font-semibold text-muted-foreground cursor-pointer hidden sm:inline">
                         {item.isActive ? "Aktif" : "Pasif"}
                       </Label>
                       <Switch
@@ -479,7 +477,7 @@ export function NavigationBuilderManager({
                         size="sm"
                         disabled={loading || index === 0}
                         onClick={() => handleMove(index, "up")}
-                        className="h-8 w-8 p-0 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer"
+                        className="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
                         title="Yukarı Taşı"
                       >
                         <CaretUp className="h-3.5 w-3.5" weight="bold" />
@@ -489,7 +487,7 @@ export function NavigationBuilderManager({
                         size="sm"
                         disabled={loading || index === currentItems.length - 1}
                         onClick={() => handleMove(index, "down")}
-                        className="h-8 w-8 p-0 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer"
+                        className="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
                         title="Aşağı Taşı"
                       >
                         <CaretDown className="h-3.5 w-3.5" weight="bold" />
@@ -501,7 +499,7 @@ export function NavigationBuilderManager({
                         size="sm"
                         disabled={loading}
                         onClick={() => handleOpenEdit(item)}
-                        className="h-8 w-8 p-0 rounded-lg text-slate-600 hover:text-emerald-700 hover:border-emerald-200 cursor-pointer"
+                        className="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-emerald-700 hover:border-emerald-200 cursor-pointer"
                         title="Düzenle"
                       >
                         <PencilSimple className="h-3.5 w-3.5" />
@@ -514,13 +512,13 @@ export function NavigationBuilderManager({
                           size="sm"
                           disabled={loading}
                           onClick={() => handleDelete(item.id)}
-                          className="h-8 w-8 p-0 rounded-lg text-slate-400 hover:text-red-600 hover:border-red-200 cursor-pointer"
+                          className="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-red-600 hover:border-red-200 cursor-pointer"
                           title="Sil"
                         >
                           <Trash className="h-3.5 w-3.5" />
                         </Button>
                       ) : (
-                        <div className="h-8 w-8 flex items-center justify-center text-slate-300" title="Sistem öğesi silinemez">
+                        <div className="h-8 w-8 flex items-center justify-center text-muted-foreground" title="Sistem öğesi silinemez">
                           <LockKey className="h-3.5 w-3.5" />
                         </div>
                       )}
@@ -535,7 +533,7 @@ export function NavigationBuilderManager({
 
       {/* 3. Yeni Menü Öğesi Ekleme Modalı */}
       <Dialog open={addModalOpen} onOpenChange={setAddModalOpen}>
-        <DialogContent className="max-w-md rounded-2xl p-6">
+        <DialogContent className="max-w-md rounded-xl p-6">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">
               Yeni Menü Bağlantısı Ekle ({currentItems.length + 1} / {maxLimit})
@@ -545,13 +543,13 @@ export function NavigationBuilderManager({
           <form onSubmit={handleAddSubmit} className="space-y-4 pt-2">
             {/* Ekleme Türü */}
             <div>
-              <Label className="text-xs font-bold text-slate-700">Bağlantı Türü</Label>
+              <Label className="text-sm font-bold text-foreground">Bağlantı Türü</Label>
               <div className="grid grid-cols-2 gap-2 mt-1.5">
                 <button
                   type="button"
                   onClick={() => setAddType("category")}
-                  className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer ${
-                    addType === "category" ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 text-slate-600"
+                  className={`p-2.5 rounded-xl border text-sm font-bold flex items-center gap-2 cursor-pointer ${
+                    addType === "category" ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-border text-muted-foreground"
                   }`}
                 >
                   <Flower className="h-4 w-4 text-emerald-600" />
@@ -560,8 +558,8 @@ export function NavigationBuilderManager({
                 <button
                   type="button"
                   onClick={() => setAddType("preset")}
-                  className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer ${
-                    addType === "preset" ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 text-slate-600"
+                  className={`p-2.5 rounded-xl border text-sm font-bold flex items-center gap-2 cursor-pointer ${
+                    addType === "preset" ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-border text-muted-foreground"
                   }`}
                 >
                   <BookmarkSimple className="h-4 w-4 text-emerald-600" />
@@ -570,8 +568,8 @@ export function NavigationBuilderManager({
                 <button
                   type="button"
                   onClick={() => setAddType("cmspage")}
-                  className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer ${
-                    addType === "cmspage" ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 text-slate-600"
+                  className={`p-2.5 rounded-xl border text-sm font-bold flex items-center gap-2 cursor-pointer ${
+                    addType === "cmspage" ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-border text-muted-foreground"
                   }`}
                 >
                   <FileText className="h-4 w-4 text-emerald-600" />
@@ -580,8 +578,8 @@ export function NavigationBuilderManager({
                 <button
                   type="button"
                   onClick={() => setAddType("custom")}
-                  className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer ${
-                    addType === "custom" ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-200 text-slate-600"
+                  className={`p-2.5 rounded-xl border text-sm font-bold flex items-center gap-2 cursor-pointer ${
+                    addType === "custom" ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-border text-muted-foreground"
                   }`}
                 >
                   <LinkIcon className="h-4 w-4 text-emerald-600" />
@@ -593,11 +591,11 @@ export function NavigationBuilderManager({
             {/* Tür Spesifik Seçimler */}
             {addType === "category" && (
               <div>
-                <Label className="text-xs font-bold text-slate-700">Kategori Seçin</Label>
+                <Label className="text-sm font-bold text-foreground">Kategori Seçin</Label>
                 <select
                   value={selectedCategoryId}
                   onChange={(e) => setSelectedCategoryId(e.target.value)}
-                  className="w-full h-10 px-3 mt-1.5 rounded-xl border border-slate-200 text-xs bg-white"
+                  className="w-full h-10 px-3 mt-1.5 rounded-xl border border-border text-sm bg-white"
                   required
                 >
                   {categories.map((c) => (
@@ -611,11 +609,11 @@ export function NavigationBuilderManager({
 
             {addType === "preset" && (
               <div>
-                <Label className="text-xs font-bold text-slate-700">Hazır Sayfa Seçin</Label>
+                <Label className="text-sm font-bold text-foreground">Hazır Sayfa Seçin</Label>
                 <select
                   value={selectedPresetHref}
                   onChange={(e) => setSelectedPresetHref(e.target.value)}
-                  className="w-full h-10 px-3 mt-1.5 rounded-xl border border-slate-200 text-xs bg-white"
+                  className="w-full h-10 px-3 mt-1.5 rounded-xl border border-border text-sm bg-white"
                   required
                 >
                   {PRESET_PAGES.map((p) => (
@@ -629,11 +627,11 @@ export function NavigationBuilderManager({
 
             {addType === "cmspage" && (
               <div>
-                <Label className="text-xs font-bold text-slate-700">CMS İçerik Sayfası Seçin</Label>
+                <Label className="text-sm font-bold text-foreground">CMS İçerik Sayfası Seçin</Label>
                 <select
                   value={selectedCMSPageId}
                   onChange={(e) => setSelectedCMSPageId(e.target.value)}
-                  className="w-full h-10 px-3 mt-1.5 rounded-xl border border-slate-200 text-xs bg-white"
+                  className="w-full h-10 px-3 mt-1.5 rounded-xl border border-border text-sm bg-white"
                   required
                 >
                   {cmsPages.map((p) => (
@@ -648,41 +646,41 @@ export function NavigationBuilderManager({
             {addType === "custom" && (
               <div className="space-y-3">
                 <div>
-                  <Label className="text-xs font-bold text-slate-700">Görünecek Başlık (Metin)</Label>
+                  <Label className="text-sm font-bold text-foreground">Görünecek Başlık (Metin)</Label>
                   <Input
                     placeholder="Örn: Kampanyalar"
                     value={customLabel}
                     onChange={(e) => setCustomLabel(e.target.value)}
-                    className="mt-1 text-xs rounded-xl"
+                    className="mt-1 text-sm rounded-xl"
                     required
                   />
                 </div>
                 <div>
-                  <Label className="text-xs font-bold text-slate-700">Hedef URL (Link)</Label>
+                  <Label className="text-sm font-bold text-foreground">Hedef URL (Link)</Label>
                   <Input
                     placeholder="Örn: /kampanya/yeni"
                     value={customHref}
                     onChange={(e) => setCustomHref(e.target.value)}
-                    className="mt-1 text-xs rounded-xl font-mono"
+                    className="mt-1 text-sm rounded-xl font-mono"
                     required
                   />
                 </div>
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() => setAddModalOpen(false)}
-                className="text-xs font-bold"
+                className="text-sm font-bold"
               >
                 Vazgeç
               </Button>
               <Button
                 type="submit"
                 disabled={loading}
-                className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl"
+                className="text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl"
               >
                 {loading ? "Ekleniyor..." : "Menüye Ekle"}
               </Button>
@@ -693,44 +691,44 @@ export function NavigationBuilderManager({
 
       {/* 4. Düzenleme Modalı */}
       <Dialog open={Boolean(editingItem)} onOpenChange={(open) => !open && setEditingItem(null)}>
-        <DialogContent className="max-w-md rounded-2xl p-6">
+        <DialogContent className="max-w-md rounded-xl p-6">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">Menü Bağlantısını Düzenle</DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleEditSubmit} className="space-y-4 pt-2">
             <div>
-              <Label className="text-xs font-bold text-slate-700">Görünecek Başlık (Metin)</Label>
+              <Label className="text-sm font-bold text-foreground">Görünecek Başlık (Metin)</Label>
               <Input
                 value={editLabel}
                 onChange={(e) => setEditLabel(e.target.value)}
-                className="mt-1 text-xs rounded-xl"
+                className="mt-1 text-sm rounded-xl"
                 required
               />
             </div>
             <div>
-              <Label className="text-xs font-bold text-slate-700">Hedef URL (Link)</Label>
+              <Label className="text-sm font-bold text-foreground">Hedef URL (Link)</Label>
               <Input
                 value={editHref}
                 onChange={(e) => setEditHref(e.target.value)}
-                className="mt-1 text-xs rounded-xl font-mono"
+                className="mt-1 text-sm rounded-xl font-mono"
                 required
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() => setEditingItem(null)}
-                className="text-xs font-bold"
+                className="text-sm font-bold"
               >
                 Vazgeç
               </Button>
               <Button
                 type="submit"
                 disabled={loading}
-                className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl"
+                className="text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl"
               >
                 {loading ? "Kaydediliyor..." : "Güncelle"}
               </Button>

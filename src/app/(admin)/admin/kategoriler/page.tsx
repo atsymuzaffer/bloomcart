@@ -1,20 +1,20 @@
+import { requirePagePermission } from "@/lib/authz";
+import { PageHeader } from "@/components/admin/page-header";
 import { prisma } from "@/lib/prisma";
 import { CategoryManager } from "@/components/admin/category-manager";
 
-export const metadata = { title: "Kategoriler | Admin" };
+export const metadata = { title: "Kategoriler" };
 
 export default async function AdminCategoriesPage() {
+  await requirePagePermission("categories.view");
   const categories = await prisma.category.findMany({
     orderBy: [{ order: "asc" }, { name: "asc" }],
     include: { _count: { select: { products: true } } },
   });
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-heading text-2xl font-semibold">Kategoriler</h1>
-        <p className="mt-1 text-muted-foreground">{categories.length} kategori</p>
-      </div>
+    <div>
+      <PageHeader title="Kategoriler" text="Ürünlerin gruplandığı sayfalar." />
       <CategoryManager
         categories={categories.map((c) => ({
           id: c.id,

@@ -1,219 +1,138 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
-  AnimatedDashboard,
-  AnimatedShield,
-  AnimatedBag,
-  AnimatedUser,
-  AnimatedTag,
-  AnimatedFlower,
-  AnimatedFolder,
-  AnimatedPackage,
-  AnimatedList,
-  AnimatedMegaphone,
-  AnimatedFileText,
-  AnimatedBook,
-  AnimatedSparkles,
-  AnimatedImage,
-  AnimatedMail,
-  AnimatedTruck,
-  AnimatedClock,
-  AnimatedSettings,
-} from "@/components/ui/animated-icons";
-import { Crown, ExternalLink, LogOut, Layout } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { hasPermission } from "@/lib/constants/permissions";
+  Article, ArrowSquareOut, Buildings, ChartLine, ChatsCircle, ClipboardText, Clock, EnvelopeSimple, Flower,
+  Folder, Gear, Gift, House, Image as ImageIcon, List, Notebook, Package, PaintBrush, ShieldCheck, SignOut, Star, Ticket, Truck, Users, Warehouse,
+} from "@phosphor-icons/react/ssr";
+import type { Icon } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { hasPermission, type PermissionHolder } from "@/lib/constants/permissions";
 
-interface NavItem {
-  href: string;
-  label: string;
-  icon: any;
-  exact?: boolean;
-  permission?: string;
-}
-
-interface NavGroup {
-  title: string;
-  items: NavItem[];
-}
-
-const NAV_GROUPS: NavGroup[] = [
+const GROUPS: { title: string; items: { href: string; label: string; icon: Icon; permission?: string; badge?: "requests" | "messages" | "reviews" }[] }[] = [
   {
-    title: "YÖNETİM & ÖZET",
+    title: "Satış",
     items: [
-      { href: "/admin", label: "Genel Bakış", icon: AnimatedDashboard, exact: true },
-      { href: "/admin/yoneticiler", label: "Yöneticiler & Yetkiler", icon: AnimatedShield, permission: "admins.manage" },
+      { href: "/admin", label: "Bugün", icon: House },
+      { href: "/admin/siparisler", label: "Siparişler", icon: Package, permission: "orders.view", badge: "requests" },
+      { href: "/admin/musteriler", label: "Müşteriler", icon: Users, permission: "customers.view" },
+      { href: "/admin/kurumsal-talepler", label: "Kurumsal talepler", icon: Buildings, permission: "marketing.view" },
+      { href: "/admin/raporlar", label: "Raporlar", icon: ChartLine, permission: "reports.view" },
     ],
   },
   {
-    title: "SİPARİŞ & SATIŞ",
+    title: "Ürünler",
     items: [
-      { href: "/admin/siparisler", label: "Siparişler", icon: AnimatedBag, permission: "orders.view" },
-      { href: "/admin/musteriler", label: "Müşteriler", icon: AnimatedUser, permission: "customers.view" },
-      { href: "/admin/kuponlar", label: "Kuponlar & İndirimler", icon: AnimatedTag, permission: "coupons.view" },
+      { href: "/admin/urunler", label: "Ürünler", icon: Flower, permission: "products.view" },
+      { href: "/admin/stok", label: "Stok", icon: Warehouse, permission: "products.view" },
+      { href: "/admin/kategoriler", label: "Kategoriler", icon: Folder, permission: "categories.view" },
+      { href: "/admin/ekstralar", label: "Ekstralar", icon: Gift, permission: "addons.view" },
+      { href: "/admin/yorumlar", label: "Yorumlar", icon: Star, permission: "reviews.view", badge: "reviews" },
     ],
   },
   {
-    title: "ÜRÜN & KATALOG",
+    title: "İletişim",
     items: [
-      { href: "/admin/urunler", label: "Ürünler", icon: AnimatedFlower, permission: "products.view" },
-      { href: "/admin/kategoriler", label: "Kategoriler", icon: AnimatedFolder, permission: "categories.view" },
-      { href: "/admin/ekstralar", label: "Ekstralar (Addon)", icon: AnimatedPackage, permission: "addons.view" },
+      { href: "/admin/mesajlar", label: "Mesajlar", icon: ChatsCircle, permission: "messages.view", badge: "messages" },
+      { href: "/admin/kuponlar", label: "Kuponlar", icon: Ticket, permission: "coupons.view" },
+      { href: "/admin/bulten", label: "E-posta listesi", icon: EnvelopeSimple, permission: "marketing.view" },
     ],
   },
   {
-    title: "GÖRÜNÜM & DÜZEN",
+    title: "Mağaza görünümü",
     items: [
-      { href: "/admin/gorunum/ana-sayfa", label: "Ana Sayfa Vitrini", icon: Layout, permission: "menus.view" },
-      { href: "/admin/gorunum/menuler", label: "Menüler (Header & Footer)", icon: AnimatedList, permission: "menus.view" },
-      { href: "/admin/cms/bannerlar", label: "Banner & Slaytlar", icon: AnimatedMegaphone, permission: "banners.view" },
+      { href: "/admin/gorunum/ana-sayfa", label: "Ana sayfa", icon: PaintBrush, permission: "menus.view" },
+      { href: "/admin/gorunum/menuler", label: "Menüler", icon: List, permission: "menus.view" },
+      { href: "/admin/cms/bannerlar", label: "Bannerlar", icon: ImageIcon, permission: "banners.view" },
+      { href: "/admin/cms/sayfalar", label: "Sayfalar", icon: Article, permission: "cms.view" },
+      { href: "/admin/blog", label: "Blog", icon: Notebook, permission: "cms.view" },
+      { href: "/admin/cms/kart-notlari", label: "Kart notu önerileri", icon: ClipboardText, permission: "cms.view" },
+      { href: "/admin/icerik/medya", label: "Görseller", icon: ImageIcon, permission: "cms.view" },
     ],
   },
   {
-    title: "İÇERİK & CMS",
+    title: "Ayarlar",
     items: [
-      { href: "/admin/cms/sayfalar", label: "Kurumsal Sayfalar", icon: AnimatedFileText, permission: "cms.view" },
-      { href: "/admin/blog", label: "Blog Yazıları", icon: AnimatedBook, permission: "cms.view" },
-      { href: "/admin/cms/kart-notlari", label: "Kart Notu Şablonları", icon: AnimatedSparkles, permission: "cms.view" },
-      { href: "/admin/icerik/medya", label: "Medya Kütüphanesi", icon: AnimatedImage, permission: "cms.view" },
-      { href: "/admin/mesajlar", label: "Gelen İletişim Mesajları", icon: AnimatedMail, permission: "messages.view" },
-    ],
-  },
-  {
-    title: "LOJİSTİK & AYARLAR",
-    items: [
-      { href: "/admin/teslimat-bolgeleri", label: "Teslimat Bölgeleri", icon: AnimatedTruck, permission: "delivery.view" },
-      { href: "/admin/teslimat-saatleri", label: "Teslimat Saat Aralıkları", icon: AnimatedClock, permission: "delivery.view" },
-      { href: "/admin/ayarlar", label: "Mağaza, Footer & Ödeme", icon: AnimatedSettings, permission: "settings.view" },
+      { href: "/admin/teslimat-bolgeleri", label: "Teslimat bölgeleri", icon: Truck, permission: "delivery.view" },
+      { href: "/admin/teslimat-saatleri", label: "Teslimat saatleri", icon: Clock, permission: "delivery.view" },
+      { href: "/admin/ayarlar", label: "Mağaza ayarları", icon: Gear, permission: "settings.view" },
+      { href: "/admin/yoneticiler", label: "Ekip ve yetkiler", icon: ShieldCheck, permission: "admins.manage" },
+      { href: "/admin/islem-gecmisi", label: "İşlem geçmişi", icon: ClipboardText, permission: "audit.view" },
     ],
   },
 ];
 
-export function AdminSidebar({ 
-  userName,
-  userRole = "ADMIN",
-  isSuperAdmin = false,
-  permissions = []
-}: { 
-  userName: string;
-  userRole?: string;
-  isSuperAdmin?: boolean;
-  permissions?: string[];
-}) {
+export interface AdminBadges { requests: number; messages: number; reviews: number }
+interface NavProps { user: PermissionHolder & { name: string }; badges: AdminBadges }
+
+function NavContent({ user, badges, onNavigate }: NavProps & { onNavigate?: () => void }) {
   const pathname = usePathname();
-
-  const userContext = {
-    role: userRole,
-    isSuperAdmin,
-    permissions,
-  };
-
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-slate-200 bg-white text-slate-900 shadow-xs">
-      {/* Üst Logo & Siteye Git */}
-      <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
-        <Link href="/admin" className="font-heading text-lg font-bold text-slate-900 flex items-center gap-1.5">
-          <span>Florist Commerce</span>
-          {isSuperAdmin ? (
-            <span className="text-[10px] font-black text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Crown className="h-3 w-3 text-amber-700" />
-              Süper Admin
-            </span>
-          ) : (
-            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-              {userRole === "ADMIN" ? "Yönetim" : "Personel"}
-            </span>
-          )}
-        </Link>
-        <Link
-          href="/"
-          target="_blank"
-          title="Siteyi Canlı Görüntüle"
-          className="al-icon-wrapper text-slate-400 hover:text-emerald-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
-        >
-          <ExternalLink className="h-4 w-4" />
-        </Link>
-      </div>
-
-      {/* Gruplandırılmış Navigasyon */}
-      <nav className="flex flex-1 flex-col gap-5 overflow-y-auto p-3 scrollbar-thin">
-        {NAV_GROUPS.map((group) => {
-          // Gruptaki izinli öğeleri filtrele
-          const visibleItems = group.items.filter((item) => {
-            if (!item.permission) return true;
-            return hasPermission(userContext, item.permission);
-          });
-
-          if (visibleItems.length === 0) return null;
-
+    <>
+      <nav aria-label="Yönetim" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {GROUPS.map((group) => {
+          const items = group.items.filter((item) => !item.permission || hasPermission(user, item.permission));
+          if (items.length === 0) return null;
           return (
-            <div key={group.title} className="space-y-1">
-              <div className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                {group.title}
-              </div>
-
-              <div className="space-y-0.5">
-                {visibleItems.map((item) => {
-                  const isActive = item.exact
-                    ? pathname === item.href
-                    : pathname.startsWith(item.href);
-
+            <div key={group.title}>
+              <p className="mb-1 px-3 text-sm text-muted-foreground">{group.title}</p>
+              <ul className="space-y-0.5">
+                {items.map(({ href, label, icon: ItemIcon, badge }) => {
+                  const active = href === "/admin" ? pathname === href : pathname.startsWith(href);
+                  const count = badge ? badges[badge] : 0;
                   return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "al-icon-wrapper group flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer",
-                        isActive
-                          ? "bg-slate-900 text-white shadow-xs"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                      )}
-                    >
-                      <item.icon
-                        className={cn(
-                          "h-4 w-4 shrink-0 transition-transform group-hover:scale-110",
-                          isActive ? "text-emerald-400" : "text-slate-500 group-hover:text-emerald-600"
-                        )}
-                      />
-                      <span>{item.label}</span>
-                    </Link>
+                    <li key={href}>
+                      <Link href={href} onClick={onNavigate} aria-current={active ? "page" : undefined} className="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-foreground hover:bg-secondary aria-[current=page]:bg-emerald-50 aria-[current=page]:text-primary">
+                        <ItemIcon className="size-5 shrink-0" />
+                        <span className="flex-1">{label}</span>
+                        {count > 0 && <span className="rounded-full bg-accent px-2 text-sm font-semibold text-white tabular-nums">{count}</span>}
+                      </Link>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </div>
           );
         })}
       </nav>
-
-      {/* Alt Kullanıcı Kartı & Çıkış */}
-      <div className="border-t border-slate-200 p-3 bg-slate-50/50">
-        <div className="flex items-center justify-between rounded-xl bg-white p-2.5 border border-slate-200/80 shadow-2xs">
-          <div className="min-w-0 pr-2">
-            <div className="flex items-center gap-1.5">
-              <p className="truncate text-xs font-bold text-slate-900">{userName}</p>
-              {isSuperAdmin && (
-                <span className="text-[9px] font-black text-amber-700 bg-amber-50 border border-amber-200 px-1 rounded">
-                  SA
-                </span>
-              )}
-            </div>
-            <p className="text-[10px] font-medium text-slate-400">
-              {isSuperAdmin ? "Süper Yönetici" : userRole === "ADMIN" ? "Yönetici" : "Personel"}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => signOut({ callbackUrl: "/admin/login" })}
-            title="Güvenli Çıkış Yap"
-            className="al-icon-wrapper rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
+      <div className="flex items-center gap-2 border-t border-border p-3">
+        <div className="min-w-0 flex-1 px-3">
+          <p className="truncate font-medium">{user.name}</p>
+          <p className="text-sm text-muted-foreground">{user.isSuperAdmin ? "Süper yönetici" : user.role === "ADMIN" ? "Yönetici" : "Personel"}</p>
         </div>
+        <button type="button" aria-label="Çıkış yap" title="Çıkış yap" onClick={() => signOut({ callbackUrl: "/admin/login" })} className="grid size-10 place-items-center rounded-full hover:bg-secondary"><SignOut className="size-5" /></button>
       </div>
-    </aside>
+    </>
+  );
+}
+
+export function AdminSidebar({ siteName, ...props }: NavProps & { siteName: string }) {
+  const [open, setOpen] = useState(false);
+  const store = (
+    <Link href="/" target="_blank" className="flex min-w-0 items-center gap-2 font-heading text-lg font-semibold">
+      <span className="truncate">{siteName}</span><ArrowSquareOut className="size-4 shrink-0 text-muted-foreground" /><span className="sr-only">(yeni sekmede aç)</span>
+    </Link>
+  );
+  return (
+    <>
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-white lg:flex print:hidden">
+        <div className="flex h-16 shrink-0 items-center border-b border-border px-6">{store}</div>
+        <NavContent {...props} />
+      </aside>
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-white px-4 lg:hidden print:hidden">
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild><Button variant="ghost" size="icon" aria-label="Menüyü aç"><List className="size-6" /></Button></SheetTrigger>
+          <SheetContent side="left" className="gap-0 p-0 text-base">
+            <SheetTitle className="flex h-14 items-center border-b border-border px-6">{siteName}</SheetTitle>
+            <NavContent {...props} onNavigate={() => setOpen(false)} />
+          </SheetContent>
+        </Sheet>
+        {store}
+      </header>
+    </>
   );
 }

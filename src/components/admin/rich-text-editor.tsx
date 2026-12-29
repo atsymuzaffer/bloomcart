@@ -1,13 +1,10 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Button } from "@/components/ui/button";
 import {
   TextB,
   TextItalic,
   TextUnderline,
-  TextStrikethrough,
-  TextHOne,
   TextHTwo,
   TextHThree,
   ListBullets,
@@ -70,42 +67,42 @@ export function RichTextEditor({
     const url = prompt("Görsel URL adresini girin:", "/images/placeholder.svg");
     if (!url) return;
     const alt = prompt("Görsel açıklamasını (Alt Text) girin:", "Görsel Açıklaması");
-    const imgHtml = `<figure class="my-6"><img src="${url}" alt="${alt || ''}" class="rounded-2xl max-w-full w-full object-cover shadow-sm" /><figcaption class="text-xs text-center text-slate-500 mt-2">${alt || ''}</figcaption></figure>`;
+    const imgHtml = `<figure class="my-6"><img src="${url}" alt="${alt || ''}" class="rounded-xl max-w-full w-full object-cover " /><figcaption class="text-sm text-center text-muted-foreground mt-2">${alt || ''}</figcaption></figure>`;
     insertTag(imgHtml, "");
   };
 
   const handleAddCallout = () => {
-    const calloutHtml = `<div class="my-6 p-4 rounded-2xl bg-emerald-50/80 border-l-4 border-emerald-600 text-emerald-950"><p class="font-bold text-sm">💡 Önemli Bilgilendirme</p><p class="text-xs text-emerald-900 mt-1">Önemli notunuzu veya duyurunuzu buraya yazabilirsiniz.</p></div>`;
+    const calloutHtml = `<div class="my-6 p-4 rounded-xl bg-emerald-50/80 border-l-4 border-emerald-600 text-emerald-950"><p class="font-bold text-sm">💡 Önemli Bilgilendirme</p><p class="text-sm text-emerald-900 mt-1">Önemli notunuzu veya duyurunuzu buraya yazabilirsiniz.</p></div>`;
     insertTag(calloutHtml, "");
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+    <div className="rounded-xl border border-border bg-white overflow-hidden">
       {/* Araç Çubuğu (Toolbar) */}
-      <div className="flex flex-wrap items-center justify-between gap-1 p-2 bg-slate-50/90 border-b border-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-1 p-2 bg-secondary border-b border-border">
         <div className="flex flex-wrap items-center gap-1">
           {/* Başlıklar */}
-          <div className="flex items-center bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs">
+          <div className="flex items-center bg-white rounded-lg border border-border p-0.5">
             <button
               type="button"
-              onClick={() => insertTag('<h2 class="text-xl font-bold text-slate-900 mt-6 mb-3">', "</h2>", "Ana Başlık")}
-              className="p-1.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              onClick={() => insertTag('<h2 class="text-xl font-bold text-foreground mt-6 mb-3">', "</h2>", "Ana Başlık")}
+              className="p-1.5 text-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="Başlık 2 (H2)"
             >
               <TextHTwo className="h-3.5 w-3.5" weight="bold" />
             </button>
             <button
               type="button"
-              onClick={() => insertTag('<h3 class="text-lg font-bold text-slate-900 mt-4 mb-2">', "</h3>", "Alt Başlık")}
-              className="p-1.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              onClick={() => insertTag('<h3 class="text-lg font-bold text-foreground mt-4 mb-2">', "</h3>", "Alt Başlık")}
+              className="p-1.5 text-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="Başlık 3 (H3)"
             >
               <TextHThree className="h-3.5 w-3.5" weight="bold" />
             </button>
             <button
               type="button"
-              onClick={() => insertTag('<p class="text-slate-700 leading-relaxed my-2">', "</p>", "Paragraf metni")}
-              className="px-2 py-1 text-[11px] font-bold text-slate-600 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              onClick={() => insertTag('<p class="text-foreground leading-relaxed my-2">', "</p>", "Paragraf metni")}
+              className="px-2 py-1 text-sm font-bold text-muted-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="Paragraf (P)"
             >
               P
@@ -113,11 +110,11 @@ export function RichTextEditor({
           </div>
 
           {/* Vurgu & Formatlama */}
-          <div className="flex items-center bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs">
+          <div className="flex items-center bg-white rounded-lg border border-border p-0.5">
             <button
               type="button"
               onClick={() => insertTag("<strong>", "</strong>", "Kalın Metin")}
-              className="p-1.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              className="p-1.5 text-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="Kalın (Bold)"
             >
               <TextB className="h-3.5 w-3.5" weight="bold" />
@@ -125,7 +122,7 @@ export function RichTextEditor({
             <button
               type="button"
               onClick={() => insertTag("<em>", "</em>", "İtalik Metin")}
-              className="p-1.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              className="p-1.5 text-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="İtalik (Italic)"
             >
               <TextItalic className="h-3.5 w-3.5" weight="bold" />
@@ -133,7 +130,7 @@ export function RichTextEditor({
             <button
               type="button"
               onClick={() => insertTag("<u>", "</u>", "Altı Çizili")}
-              className="p-1.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              className="p-1.5 text-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="Altı Çizili (Underline)"
             >
               <TextUnderline className="h-3.5 w-3.5" weight="bold" />
@@ -141,27 +138,27 @@ export function RichTextEditor({
           </div>
 
           {/* Listeler & Alıntılar */}
-          <div className="flex items-center bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs">
+          <div className="flex items-center bg-white rounded-lg border border-border p-0.5">
             <button
               type="button"
-              onClick={() => insertTag('<ul class="list-disc list-inside space-y-1 my-3 text-slate-700">\n  <li>', "</li>\n  <li>Madde 2</li>\n</ul>", "Madde 1")}
-              className="p-1.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              onClick={() => insertTag('<ul class="list-disc list-inside space-y-1 my-3 text-foreground">\n  <li>', "</li>\n  <li>Madde 2</li>\n</ul>", "Madde 1")}
+              className="p-1.5 text-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="Madde İşaretli Liste (Bullet List)"
             >
               <ListBullets className="h-3.5 w-3.5" weight="bold" />
             </button>
             <button
               type="button"
-              onClick={() => insertTag('<ol class="list-decimal list-inside space-y-1 my-3 text-slate-700">\n  <li>', "</li>\n  <li>Adım 2</li>\n</ol>", "Adım 1")}
-              className="p-1.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              onClick={() => insertTag('<ol class="list-decimal list-inside space-y-1 my-3 text-foreground">\n  <li>', "</li>\n  <li>Adım 2</li>\n</ol>", "Adım 1")}
+              className="p-1.5 text-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="Numaralı Liste (Numbered List)"
             >
               <ListNumbers className="h-3.5 w-3.5" weight="bold" />
             </button>
             <button
               type="button"
-              onClick={() => insertTag('<blockquote class="border-l-4 border-slate-300 pl-4 py-1 italic text-slate-600 my-4">', "</blockquote>", "Önemli alıntı metni")}
-              className="p-1.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              onClick={() => insertTag('<blockquote class="border-l-4 border-border pl-4 py-1 italic text-muted-foreground my-4">', "</blockquote>", "Önemli alıntı metni")}
+              className="p-1.5 text-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="Alıntı (Blockquote)"
             >
               <Quotes className="h-3.5 w-3.5" weight="bold" />
@@ -169,11 +166,11 @@ export function RichTextEditor({
           </div>
 
           {/* Medya & Bileşenler */}
-          <div className="flex items-center bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs">
+          <div className="flex items-center bg-white rounded-lg border border-border p-0.5">
             <button
               type="button"
               onClick={handleAddLink}
-              className="p-1.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              className="p-1.5 text-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="Bağlantı Ekle (Link)"
             >
               <LinkSimple className="h-3.5 w-3.5" weight="bold" />
@@ -181,7 +178,7 @@ export function RichTextEditor({
             <button
               type="button"
               onClick={handleAddImage}
-              className="p-1.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-md transition-colors"
+              className="p-1.5 text-foreground hover:text-emerald-700 hover:bg-secondary rounded-md transition-colors"
               title="Görsel Ekle (Image)"
             >
               <ImageIcon className="h-3.5 w-3.5" weight="bold" />
@@ -198,15 +195,15 @@ export function RichTextEditor({
         </div>
 
         {/* Görünüm Modu Seçimi */}
-        <div className="flex items-center bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs">
+        <div className="flex items-center bg-white rounded-lg border border-border p-0.5">
           <button
             type="button"
             onClick={() => setMode("visual")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md transition-all",
+              "flex items-center gap-1 px-2.5 py-1 text-sm font-bold rounded-md transition-all",
               mode === "visual"
                 ? "bg-slate-900 text-white"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                : "text-muted-foreground hover:text-foreground hover:bg-secondary"
             )}
           >
             <Rows className="h-3 w-3" />
@@ -216,10 +213,10 @@ export function RichTextEditor({
             type="button"
             onClick={() => setMode("html")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md transition-all",
+              "flex items-center gap-1 px-2.5 py-1 text-sm font-bold rounded-md transition-all",
               mode === "html"
                 ? "bg-slate-900 text-white"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                : "text-muted-foreground hover:text-foreground hover:bg-secondary"
             )}
           >
             <Code className="h-3 w-3" />
@@ -229,10 +226,10 @@ export function RichTextEditor({
             type="button"
             onClick={() => setMode("preview")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md transition-all",
+              "flex items-center gap-1 px-2.5 py-1 text-sm font-bold rounded-md transition-all",
               mode === "preview"
                 ? "bg-emerald-700 text-white"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                : "text-muted-foreground hover:text-foreground hover:bg-secondary"
             )}
           >
             <Eye className="h-3 w-3" />
@@ -244,14 +241,14 @@ export function RichTextEditor({
       {/* Editör / Kod / Önizleme Alanı */}
       <div className="p-3 bg-white" style={{ minHeight }}>
         {mode === "preview" ? (
-          <div className="p-4 bg-slate-50/50 rounded-xl border border-slate-100 min-h-[260px] prose prose-slate max-w-none text-xs sm:text-sm">
+          <div className="p-4 bg-secondary rounded-xl border border-border min-h-[260px] prose prose-slate max-w-none text-sm sm:text-sm">
             {value ? (
               <div
                 dangerouslySetInnerHTML={{ __html: value }}
                 className="space-y-3 leading-relaxed"
               />
             ) : (
-              <p className="text-slate-400 italic text-center py-12">
+              <p className="text-muted-foreground italic text-center py-12">
                 Önizlenecek içerik bulunmuyor. Yazmaya başlayın...
               </p>
             )}
@@ -264,7 +261,7 @@ export function RichTextEditor({
             placeholder={placeholder}
             rows={12}
             className={cn(
-              "w-full rounded-xl border border-transparent p-3 text-xs sm:text-[13px] text-slate-900 focus:outline-hidden focus:ring-0 leading-relaxed resize-y",
+              "w-full rounded-xl border border-transparent p-3 text-sm sm:text-sm text-foreground focus:outline-hidden focus:ring-0 leading-relaxed resize-y",
               mode === "html" ? "font-mono bg-slate-900 text-emerald-400 p-4 rounded-xl" : "bg-white"
             )}
             style={{ minHeight }}
@@ -272,7 +269,7 @@ export function RichTextEditor({
         )}
       </div>
 
-      <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+      <div className="px-4 py-2 bg-secondary border-t border-border flex items-center justify-between text-sm text-muted-foreground font-medium">
         <span>Format: HTML & Zengin Metin</span>
         <span>{value ? `${value.length} karakter` : "0 karakter"}</span>
       </div>

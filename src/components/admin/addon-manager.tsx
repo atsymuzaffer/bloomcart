@@ -17,8 +17,7 @@ import {
   Tag,
   Gift,
   MagnifyingGlass,
-  CheckCircle,
-} from "@phosphor-icons/react/ssr";
+  } from "@phosphor-icons/react/ssr";
 import {
   Dialog,
   DialogContent,
@@ -53,7 +52,7 @@ interface AddonData {
   id: string;
   name: string;
   description: string | null;
-  price: any;
+  price: number | string;
   image: string | null;
   isActive: boolean;
   targetType: string;
@@ -144,7 +143,7 @@ export function AddonManager({
       price: Number(addon.price),
       image: addon.image ?? "",
       isActive: addon.isActive,
-      targetType: (addon.targetType as any) || "ALL",
+      targetType: addon.targetType as "ALL" | "CATEGORY" | "PRODUCT",
       categoryIds: addon.categories?.map((c) => c.category.id) || [],
       productIds: addon.products?.map((p) => p.product.id) || [],
     });
@@ -179,7 +178,7 @@ export function AddonManager({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    await upsertAddon({
+    const result = await upsertAddon({
       id: form.id,
       name: form.name,
       description: form.description || undefined,
@@ -191,6 +190,11 @@ export function AddonManager({
       productIds: form.productIds,
     });
     setIsSubmitting(false);
+    // Hata varsa form açık kalır, girilenler kaybolmaz
+    if (!result.success) {
+      alert("error" in result && result.error ? result.error : "Ekstra kaydedilemedi.");
+      return;
+    }
     setOpen(false);
     window.location.reload();
   };
@@ -204,24 +208,24 @@ export function AddonManager({
   return (
     <div className="space-y-5">
       {/* Arama Barı & Buton */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-border">
         <div className="relative flex-1 max-w-md">
-          <MagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <MagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             value={addonSearch}
             onChange={(e) => setAddonSearch(e.target.value)}
             placeholder="Ekstra ürün adı veya açıklama ile ara..."
-            className="pl-10 rounded-2xl text-xs h-10 border-slate-200 bg-slate-50/50"
+            className="pl-10 rounded-xl text-sm h-10 border-border bg-secondary"
           />
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3.5 py-2 rounded-2xl">
+          <span className="text-sm font-bold text-muted-foreground bg-secondary px-3.5 py-2 rounded-xl">
             {filteredAddons.length} / {addons.length} Ekstra
           </span>
           <Button
             onClick={openCreate}
-            className="rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs gap-2 h-10 px-5 shadow-sm"
+            className="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm gap-2 h-10 px-5 "
           >
             <Plus className="h-4 w-4" weight="bold" />
             <span>Yeni Ekstra Ekle</span>
@@ -229,7 +233,7 @@ export function AddonManager({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -245,7 +249,7 @@ export function AddonManager({
             {filteredAddons.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
-                  <Gift className="h-8 w-8 mx-auto mb-2 opacity-40 text-slate-400" />
+                  <Gift className="h-8 w-8 mx-auto mb-2 opacity-40 text-muted-foreground" />
                   Aramanıza uygun ekstra ürün bulunamadı.
                 </TableCell>
               </TableRow>
@@ -254,7 +258,7 @@ export function AddonManager({
                 <TableRow key={addon.id}>
                   {/* Görsel */}
                   <TableCell>
-                    <div className="relative h-10 w-10 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
+                    <div className="relative h-10 w-10 rounded-lg overflow-hidden bg-secondary border border-border shrink-0">
                       {addon.image ? (
                         <Image
                           src={addon.image}
@@ -264,7 +268,7 @@ export function AddonManager({
                           className="object-cover"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-slate-300">
+                        <div className="flex h-full w-full items-center justify-center text-muted-foreground">
                           <Gift className="h-5 w-5" />
                         </div>
                       )}
@@ -273,16 +277,16 @@ export function AddonManager({
 
                   {/* Ad & Açıklama */}
                   <TableCell>
-                    <div className="font-bold text-slate-900">{addon.name}</div>
+                    <div className="font-bold text-foreground">{addon.name}</div>
                     {addon.description && (
-                      <div className="text-xs text-muted-foreground max-w-xs truncate">
+                      <div className="text-sm text-muted-foreground max-w-xs truncate">
                         {addon.description}
                       </div>
                     )}
                   </TableCell>
 
                   {/* Fiyat */}
-                  <TableCell className="font-black text-slate-900 text-sm">
+                  <TableCell className="font-semibold text-foreground text-sm">
                     {formatCurrency(Number(addon.price))}
                   </TableCell>
 
@@ -290,26 +294,26 @@ export function AddonManager({
                   <TableCell>
                     {addon.targetType === "CATEGORY" ? (
                       <div className="flex flex-col gap-1">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded-md w-fit">
+                        <span className="inline-flex items-center gap-1 text-sm font-bold text-blue-700 bg-blue-50 border border-blue-200/80 px-2 py-0.5 rounded-md w-fit">
                           <TreeStructure className="h-3 w-3" />
                           Kategori Ağacı ({addon.categories?.length || 0})
                         </span>
-                        <span className="text-[11px] text-muted-foreground max-w-xs truncate">
+                        <span className="text-sm text-muted-foreground max-w-xs truncate">
                           {addon.categories?.map((c) => c.category.name).join(", ") || "Kategori seçilmemiş"}
                         </span>
                       </div>
                     ) : addon.targetType === "PRODUCT" ? (
                       <div className="flex flex-col gap-1">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-700 bg-purple-50 border border-purple-200/80 px-2 py-0.5 rounded-md w-fit">
+                        <span className="inline-flex items-center gap-1 text-sm font-bold text-purple-700 bg-purple-50 border border-purple-200/80 px-2 py-0.5 rounded-md w-fit">
                           <Tag className="h-3 w-3" />
                           Özel Ürünler ({addon.products?.length || 0})
                         </span>
-                        <span className="text-[11px] text-muted-foreground max-w-xs truncate">
+                        <span className="text-sm text-muted-foreground max-w-xs truncate">
                           {addon.products?.map((p) => p.product.name).join(", ") || "Ürün seçilmemiş"}
                         </span>
                       </div>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md">
+                      <span className="inline-flex items-center gap-1 text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md">
                         <Globe className="h-3 w-3" />
                         Tüm Sitede Geçerli
                       </span>
@@ -319,11 +323,11 @@ export function AddonManager({
                   {/* Durum */}
                   <TableCell>
                     {addon.isActive ? (
-                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                      <span className="text-sm font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
                         Aktif
                       </span>
                     ) : (
-                      <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
+                      <span className="text-sm font-bold text-muted-foreground bg-secondary px-2.5 py-1 rounded-full border border-border">
                         Pasif
                       </span>
                     )}
@@ -336,7 +340,7 @@ export function AddonManager({
                         variant="ghost"
                         size="icon"
                         onClick={() => openEdit(addon)}
-                        className="h-8 w-8 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg"
+                        className="h-8 w-8 text-muted-foreground hover:text-emerald-700 hover:bg-emerald-50 rounded-lg"
                       >
                         <PencilSimple className="h-4 w-4" />
                       </Button>
@@ -344,7 +348,7 @@ export function AddonManager({
                         variant="ghost"
                         size="icon"
                         onClick={() => handleDelete(addon.id)}
-                        className="h-8 w-8 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                        className="h-8 w-8 text-muted-foreground hover:text-rose-600 hover:bg-rose-50 rounded-lg"
                       >
                         <Trash className="h-4 w-4" />
                       </Button>
@@ -359,9 +363,9 @@ export function AddonManager({
 
       {/* Ekstra Ekle / Düzenle Modal */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl p-6">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl p-6">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-slate-900">
+            <DialogTitle className="text-xl font-bold text-foreground">
               {form.id ? "Ekstra Ürünü Düzenle" : "Yeni Ekstra Ürün Ekle"}
             </DialogTitle>
           </DialogHeader>
@@ -370,7 +374,7 @@ export function AddonManager({
             {/* Ad ve Fiyat */}
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="addon-name" className="text-xs font-bold text-slate-700">Ekstra Adı *</Label>
+                <Label htmlFor="addon-name" className="text-sm font-bold text-foreground">Ekstra Adı *</Label>
                 <Input
                   id="addon-name"
                   required
@@ -382,7 +386,7 @@ export function AddonManager({
               </div>
 
               <div>
-                <Label htmlFor="addon-price" className="text-xs font-bold text-slate-700">Fiyat (₺) *</Label>
+                <Label htmlFor="addon-price" className="text-sm font-bold text-foreground">Fiyat (₺) *</Label>
                 <Input
                   id="addon-price"
                   type="number"
@@ -398,7 +402,7 @@ export function AddonManager({
 
             {/* Açıklama ve Görsel */}
             <div className="space-y-1.5">
-              <Label htmlFor="addon-desc" className="text-xs font-bold text-slate-700">Açıklama (Opsiyonel)</Label>
+              <Label htmlFor="addon-desc" className="text-sm font-bold text-foreground">Açıklama (Opsiyonel)</Label>
               <Input
                 id="addon-desc"
                 value={form.description}
@@ -419,8 +423,8 @@ export function AddonManager({
             {/* ------------------------------------------------------------- */}
             {/* HEDEF / KAPSAM SEÇİCİ */}
             {/* ------------------------------------------------------------- */}
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-              <Label className="text-xs font-black uppercase tracking-wider text-slate-800">
+            <div className="rounded-xl border border-border bg-secondary p-4 space-y-3">
+              <Label className="text-sm font-semibold text-foreground">
                 Ekstranın Gösterileceği Kapsam / Hedef
               </Label>
 
@@ -432,14 +436,14 @@ export function AddonManager({
                   className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer ${
                     form.targetType === "ALL"
                       ? "border-emerald-600 bg-emerald-50/80 text-emerald-950 ring-2 ring-emerald-500/20"
-                      : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                      : "border-border bg-white hover:border-border text-foreground"
                   }`}
                 >
-                  <div className="flex items-center gap-1.5 font-bold text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-sm">
                     <Globe className="h-4 w-4 text-emerald-600" />
                     <span>Tüm Ürünler</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground leading-tight">
+                  <p className="text-sm text-muted-foreground leading-tight">
                     Sitedeki tüm çiçek ve ürün sayfalarında görünür.
                   </p>
                 </button>
@@ -451,14 +455,14 @@ export function AddonManager({
                   className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer ${
                     form.targetType === "CATEGORY"
                       ? "border-blue-600 bg-blue-50/80 text-blue-950 ring-2 ring-blue-500/20"
-                      : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                      : "border-border bg-white hover:border-border text-foreground"
                   }`}
                 >
-                  <div className="flex items-center gap-1.5 font-bold text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-sm">
                     <TreeStructure className="h-4 w-4 text-blue-600" />
                     <span>Kategori Ağacı</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground leading-tight">
+                  <p className="text-sm text-muted-foreground leading-tight">
                     Üst kategori seçilirse tüm alt dallarına otomatik uygulanır.
                   </p>
                 </button>
@@ -470,14 +474,14 @@ export function AddonManager({
                   className={`p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer ${
                     form.targetType === "PRODUCT"
                       ? "border-purple-600 bg-purple-50/80 text-purple-950 ring-2 ring-purple-500/20"
-                      : "border-slate-200 bg-white hover:border-slate-300 text-slate-700"
+                      : "border-border bg-white hover:border-border text-foreground"
                   }`}
                 >
-                  <div className="flex items-center gap-1.5 font-bold text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-sm">
                     <Tag className="h-4 w-4 text-purple-600" />
                     <span>Özel Ürünler</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground leading-tight">
+                  <p className="text-sm text-muted-foreground leading-tight">
                     Yalnızca seçtiğiniz özel 1 veya birkaç üründe görünür.
                   </p>
                 </button>
@@ -487,10 +491,10 @@ export function AddonManager({
               {form.targetType === "CATEGORY" && (
                 <div className="mt-3 rounded-xl bg-white border border-blue-200 p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-blue-900">
+                    <span className="text-sm font-bold text-blue-900">
                       Kategorileri Seçin ({form.categoryIds.length} seçildi):
                     </span>
-                    <span className="text-[10px] text-blue-600 italic">
+                    <span className="text-sm text-blue-600 italic">
                       * Üst kategoriyi seçtiğinizde altındaki tüm ürünlerde geçerli olur.
                     </span>
                   </div>
@@ -502,10 +506,10 @@ export function AddonManager({
                         <label
                           key={cat.id}
                           style={{ paddingLeft: `${depth * 16 + 8}px` }}
-                          className={`flex items-center gap-2 py-1.5 pr-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                          className={`flex items-center gap-2 py-1.5 pr-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
                             isSelected
                               ? "bg-blue-50 text-blue-900 font-bold"
-                              : "hover:bg-slate-50 text-slate-700"
+                              : "hover:bg-secondary text-foreground"
                           }`}
                         >
                           <input
@@ -516,7 +520,7 @@ export function AddonManager({
                           />
                           <span>{cat.name}</span>
                           {depth > 0 && (
-                            <span className="text-[10px] text-muted-foreground">({path})</span>
+                            <span className="text-sm text-muted-foreground">({path})</span>
                           )}
                         </label>
                       );
@@ -529,19 +533,19 @@ export function AddonManager({
               {form.targetType === "PRODUCT" && (
                 <div className="mt-3 rounded-xl bg-white border border-purple-200 p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-purple-900">
+                    <span className="text-sm font-bold text-purple-900">
                       Ürünleri Seçin ({form.productIds.length} seçildi):
                     </span>
                   </div>
 
                   {/* Ürün Arama */}
                   <div className="relative">
-                    <MagnifyingGlass className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                    <MagnifyingGlass className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                     <Input
                       placeholder="Ürün ara..."
                       value={productSearch}
                       onChange={(e) => setProductSearch(e.target.value)}
-                      className="pl-8 h-8 text-xs rounded-lg"
+                      className="pl-8 h-8 text-sm rounded-lg"
                     />
                   </div>
 
@@ -551,10 +555,10 @@ export function AddonManager({
                       return (
                         <label
                           key={prod.id}
-                          className={`flex items-center gap-2 py-1.5 px-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                          className={`flex items-center gap-2 py-1.5 px-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
                             isSelected
                               ? "bg-purple-50 text-purple-900 font-bold"
-                              : "hover:bg-slate-50 text-slate-700"
+                              : "hover:bg-secondary text-foreground"
                           }`}
                         >
                           <input
@@ -573,10 +577,10 @@ export function AddonManager({
             </div>
 
             {/* Aktif / Pasif */}
-            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-secondary border border-border">
               <div>
-                <div className="text-xs font-bold text-slate-900">Ekstra Durumu</div>
-                <div className="text-[11px] text-muted-foreground">Aktif ekstralar mağazada müşterilere sunulur.</div>
+                <div className="text-sm font-bold text-foreground">Ekstra Durumu</div>
+                <div className="text-sm text-muted-foreground">Aktif ekstralar mağazada müşterilere sunulur.</div>
               </div>
               <Switch
                 checked={form.isActive}

@@ -22,15 +22,12 @@ import {
   PencilSimple,
   Trash,
   MagnifyingGlass,
-  CheckCircle,
   Key,
   UserCheck,
   UserGear,
-  Check,
   Crown,
   Users,
-  LockKey
-} from "@phosphor-icons/react/ssr";
+  } from "@phosphor-icons/react/ssr";
 import {
   Dialog,
   DialogContent,
@@ -61,7 +58,7 @@ export function AdminUserManager({
   currentUserId?: string;
 }) {
   const router = useRouter();
-  const [users, setUsers] = useState<AdminUserItem[]>(initialUsers);
+  const users = initialUsers;
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ADMIN" | "STAFF">("ALL");
@@ -271,57 +268,57 @@ export function AdminUserManager({
     <div className="space-y-6">
       {/* İstatistik Kartları */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
+        <div className="bg-white p-5 rounded-xl border border-border flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Toplam Yönetici / Personel</p>
-            <p className="text-2xl font-black text-slate-900 mt-1">{users.length}</p>
+            <p className="text-sm font-bold text-muted-foreground">Toplam Yönetici / Personel</p>
+            <p className="text-2xl font-semibold text-foreground mt-1">{users.length}</p>
           </div>
-          <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+          <div className="h-12 w-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
             <Users className="h-6 w-6" weight="bold" />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
+        <div className="bg-white p-5 rounded-xl border border-border flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Tam Yetkili Süper Admin</p>
-            <p className="text-2xl font-black text-emerald-800 mt-1">{totalSuperAdmins}</p>
+            <p className="text-sm font-bold text-muted-foreground">Tam Yetkili Süper Admin</p>
+            <p className="text-2xl font-semibold text-emerald-800 mt-1">{totalSuperAdmins}</p>
           </div>
-          <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <div className="h-12 w-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
             <Crown className="h-6 w-6" weight="bold" />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
+        <div className="bg-white p-5 rounded-xl border border-border flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Kısıtlı Yetkili Personel</p>
-            <p className="text-2xl font-black text-blue-800 mt-1">{totalStaff}</p>
+            <p className="text-sm font-bold text-muted-foreground">Kısıtlı Yetkili Personel</p>
+            <p className="text-2xl font-semibold text-blue-800 mt-1">{totalStaff}</p>
           </div>
-          <div className="h-12 w-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center">
+          <div className="h-12 w-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
             <UserGear className="h-6 w-6" weight="bold" />
           </div>
         </div>
       </div>
 
       {/* Arama, Filtre ve Yeni Ekle Barı */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 rounded-xl border border-border">
         <div className="flex items-center gap-3 flex-1 max-w-lg">
           <div className="relative flex-1">
-            <MagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <MagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="İsim, e-posta veya telefon ile ara..."
-              className="pl-10 rounded-2xl text-xs h-10 border-slate-200 bg-slate-50/50"
+              className="pl-10 rounded-xl text-sm h-10 border-border bg-secondary"
             />
           </div>
 
-          <div className="flex items-center bg-slate-100 p-1 rounded-2xl shrink-0">
+          <div className="flex items-center bg-secondary p-1 rounded-xl shrink-0">
             <button
               type="button"
               onClick={() => setStatusFilter("ALL")}
               className={cn(
-                "px-3 py-1.5 rounded-xl text-xs font-bold transition-all",
-                statusFilter === "ALL" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"
+                "px-3 py-1.5 rounded-xl text-sm font-bold transition-all",
+                statusFilter === "ALL" ? "bg-white text-foreground " : "text-muted-foreground"
               )}
             >
               Tümü
@@ -330,8 +327,8 @@ export function AdminUserManager({
               type="button"
               onClick={() => setStatusFilter("ADMIN")}
               className={cn(
-                "px-3 py-1.5 rounded-xl text-xs font-bold transition-all",
-                statusFilter === "ADMIN" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"
+                "px-3 py-1.5 rounded-xl text-sm font-bold transition-all",
+                statusFilter === "ADMIN" ? "bg-white text-foreground " : "text-muted-foreground"
               )}
             >
               Süper Admin
@@ -340,8 +337,8 @@ export function AdminUserManager({
               type="button"
               onClick={() => setStatusFilter("STAFF")}
               className={cn(
-                "px-3 py-1.5 rounded-xl text-xs font-bold transition-all",
-                statusFilter === "STAFF" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"
+                "px-3 py-1.5 rounded-xl text-sm font-bold transition-all",
+                statusFilter === "STAFF" ? "bg-white text-foreground " : "text-muted-foreground"
               )}
             >
               Personel
@@ -351,7 +348,7 @@ export function AdminUserManager({
 
         <Button
           onClick={handleOpenCreateModal}
-          className="rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs gap-2 h-10 px-5 shadow-sm shrink-0"
+          className="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm gap-2 h-10 px-5 shrink-0"
         >
           <Plus className="h-4 w-4" weight="bold" />
           <span>Yeni Yönetici Ekle</span>
@@ -359,15 +356,15 @@ export function AdminUserManager({
       </div>
 
       {/* Yönetici Listesi */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-border overflow-hidden">
+        <div className="p-5 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-emerald-700" weight="bold" />
-            <h2 className="font-heading text-base font-bold text-slate-900">
+            <h2 className="font-heading text-base font-bold text-foreground">
               Yönetici & Personel Listesi
             </h2>
           </div>
-          <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+          <span className="text-sm font-bold text-muted-foreground bg-secondary px-3 py-1 rounded-full">
             {filteredUsers.length} Kullanıcı
           </span>
         </div>
@@ -380,11 +377,11 @@ export function AdminUserManager({
             return (
               <div
                 key={user.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 hover:bg-slate-50/70 transition-colors"
+                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 hover:bg-secondary transition-colors"
               >
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
                   <div className={cn(
-                    "h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 mt-0.5 font-bold text-sm",
+                    "h-11 w-11 rounded-xl flex items-center justify-center shrink-0 mt-0.5 font-bold text-sm",
                     user.isSuperAdmin 
                       ? "bg-amber-100 text-amber-800 border border-amber-200" 
                       : "bg-emerald-50 text-emerald-800 border border-emerald-100"
@@ -394,45 +391,45 @@ export function AdminUserManager({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-bold text-sm text-slate-900">
+                      <h3 className="font-bold text-sm text-foreground">
                         {user.name || "İsimsiz Yönetici"}
                       </h3>
 
                       {isSelf && (
-                        <span className="text-[10px] font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-full">
+                        <span className="text-sm font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded-full">
                           Siz
                         </span>
                       )}
 
                       {user.isSuperAdmin ? (
-                        <span className="text-[10px] font-black text-amber-900 bg-amber-100 border border-amber-300/80 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="text-sm font-semibold text-amber-900 bg-amber-100 border border-amber-300/80 px-2 py-0.5 rounded-full flex items-center gap-1">
                           <Crown className="h-3 w-3 text-amber-700" weight="fill" />
                           SÜPER ADMİN
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full">
+                        <span className="text-sm font-bold text-foreground bg-secondary px-2 py-0.5 rounded-full">
                           {user.role === "ADMIN" ? "YÖNETİCİ" : "PERSONEL"}
                         </span>
                       )}
 
                       {user.isActive ? (
-                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        <span className="text-sm font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
                           Aktif
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-red-800 bg-red-100 px-2 py-0.5 rounded-full">
+                        <span className="text-sm font-bold text-red-800 bg-red-100 px-2 py-0.5 rounded-full">
                           Pasif (Giriş Engelli)
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs text-slate-500 mt-1 flex-wrap">
-                      <span className="font-medium text-slate-700">{user.email}</span>
+                    <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1 flex-wrap">
+                      <span className="font-medium text-foreground">{user.email}</span>
                       {user.phone && <span>• {user.phone}</span>}
                       <span>• Verilen Yetkiler: <strong className="text-emerald-700">{permCount} Yetki</strong></span>
                     </div>
 
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="text-sm text-muted-foreground mt-1">
                       Kayıt: {formatDate(user.createdAt)}
                     </p>
                   </div>
@@ -446,8 +443,8 @@ export function AdminUserManager({
                       variant="outline"
                       size="sm"
                       className={cn(
-                        "rounded-xl text-xs font-semibold h-9",
-                        user.isActive ? "text-slate-600 hover:text-amber-700" : "text-emerald-700 hover:bg-emerald-50"
+                        "rounded-xl text-sm font-semibold h-9",
+                        user.isActive ? "text-muted-foreground hover:text-amber-700" : "text-emerald-700 hover:bg-emerald-50"
                       )}
                     >
                       {user.isActive ? "Pasife Al" : "Aktif Et"}
@@ -459,7 +456,7 @@ export function AdminUserManager({
                     onClick={() => handleOpenEditModal(user)}
                     variant="outline"
                     size="sm"
-                    className="rounded-xl text-xs font-bold text-slate-700 hover:text-emerald-700 hover:border-emerald-300 gap-1.5 h-9"
+                    className="rounded-xl text-sm font-bold text-foreground hover:text-emerald-700 hover:border-emerald-300 gap-1.5 h-9"
                   >
                     <PencilSimple className="h-3.5 w-3.5 text-emerald-700" weight="bold" />
                     <span>Yetkileri Düzenle</span>
@@ -471,7 +468,7 @@ export function AdminUserManager({
                       onClick={() => handleDelete(user)}
                       variant="outline"
                       size="sm"
-                      className="rounded-xl text-xs font-bold text-slate-400 hover:text-red-600 hover:border-red-200 h-9 px-2.5"
+                      className="rounded-xl text-sm font-bold text-muted-foreground hover:text-red-600 hover:border-red-200 h-9 px-2.5"
                       title="Yöneticiyi Sil"
                     >
                       <Trash className="h-3.5 w-3.5" />
@@ -488,10 +485,10 @@ export function AdminUserManager({
       <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
         <DialogContent 
           style={{ width: "96vw", maxWidth: "1600px" }}
-          className="max-h-[94vh] overflow-y-auto rounded-3xl p-6 sm:p-8 bg-white border border-slate-200 shadow-2xl"
+          className="max-h-[94vh] overflow-y-auto rounded-xl p-6 sm:p-8 bg-white border border-border "
         >
           <DialogHeader>
-            <DialogTitle className="font-heading text-xl font-bold text-slate-900 flex items-center gap-2">
+            <DialogTitle className="font-heading text-xl font-bold text-foreground flex items-center gap-2">
               <Plus className="h-5 w-5 text-emerald-700" weight="bold" />
               <span>Yeni Yönetici & Personel Ekle</span>
             </DialogTitle>
@@ -501,56 +498,56 @@ export function AdminUserManager({
             {/* Üst Satır: Hesap Bilgileri & Süper Admin Seçeneği */}
             <div className="grid lg:grid-cols-3 gap-4">
               {/* Hesap Bilgileri */}
-              <div className="lg:col-span-2 bg-slate-50/80 p-4 rounded-2xl border border-slate-200/90 space-y-3">
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+              <div className="lg:col-span-2 bg-secondary p-4 rounded-xl border border-border space-y-3">
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
                   <Users className="h-4 w-4 text-emerald-700" />
                   <span>Hesap & Giriş Bilgileri</span>
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-800">Ad Soyad *</Label>
+                    <Label className="text-sm font-bold text-foreground">Ad Soyad *</Label>
                     <Input
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       placeholder="Örnek Kişi"
-                      className="rounded-xl text-xs bg-white h-9"
+                      className="rounded-xl text-sm bg-white h-9"
                       required
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-800">E-Posta *</Label>
+                    <Label className="text-sm font-bold text-foreground">E-Posta *</Label>
                     <Input
                       type="email"
                       value={newEmail}
                       onChange={(e) => setNewEmail(e.target.value)}
                       placeholder="hello@example.com"
-                      className="rounded-xl text-xs bg-white h-9"
+                      className="rounded-xl text-sm bg-white h-9"
                       required
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-800">Giriş Şifresi *</Label>
+                    <Label className="text-sm font-bold text-foreground">Giriş Şifresi *</Label>
                     <Input
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="•••••••• (Min. 6)"
-                      className="rounded-xl text-xs bg-white h-9"
+                      className="rounded-xl text-sm bg-white h-9"
                       required
-                      minLength={6}
+                      minLength={8}
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-800">Telefon</Label>
+                    <Label className="text-sm font-bold text-foreground">Telefon</Label>
                     <Input
                       value={newPhone}
                       onChange={(e) => setNewPhone(e.target.value)}
                       placeholder="+1 (555) 000-0000"
-                      className="rounded-xl text-xs bg-white h-9"
+                      className="rounded-xl text-sm bg-white h-9"
                     />
                   </div>
                 </div>
@@ -558,13 +555,13 @@ export function AdminUserManager({
 
               {/* Süper Admin Kutusu */}
               <div className={cn(
-                "p-4 rounded-2xl border transition-all flex flex-col justify-between gap-2",
-                newIsSuperAdmin ? "bg-amber-50/90 border-amber-400" : "bg-slate-50 border-slate-200"
+                "p-4 rounded-xl border transition-all flex flex-col justify-between gap-2",
+                newIsSuperAdmin ? "bg-amber-50/90 border-amber-400" : "bg-secondary border-border"
               )}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <Crown className="h-4 w-4 text-amber-600" weight="fill" />
-                    <p className="text-xs font-bold text-slate-900">Süper Admin Yetkisi</p>
+                    <p className="text-sm font-bold text-foreground">Süper Admin Yetkisi</p>
                   </div>
                   <input
                     type="checkbox"
@@ -579,7 +576,7 @@ export function AdminUserManager({
                     className="h-5 w-5 rounded-md text-amber-600 focus:ring-amber-500 cursor-pointer"
                   />
                 </div>
-                <p className="text-[11px] text-slate-600 leading-tight">
+                <p className="text-sm text-muted-foreground leading-tight">
                   Tüm yetkileri koşulsuz verir ve yeni yönetici ekleme/silme yetkisi tanır.
                 </p>
               </div>
@@ -588,7 +585,7 @@ export function AdminUserManager({
             {/* Hazır Rol Şablonları (Yatay 5 Kolon) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <Label className="text-sm font-bold text-foreground flex items-center gap-1.5">
                   <Crown className="h-4 w-4 text-amber-600" />
                   <span>Hızlı Yetki Şablonu Seçin (1 Tıkla Doldur)</span>
                 </Label>
@@ -603,14 +600,14 @@ export function AdminUserManager({
                     className={cn(
                       "p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1",
                       newIsSuperAdmin && preset.id === "SUPER_ADMIN"
-                        ? "border-amber-500 bg-amber-50 shadow-2xs ring-1 ring-amber-500"
+                        ? "border-amber-500 bg-amber-50  ring-1 ring-amber-500"
                         : !newIsSuperAdmin && newPermissions.length === preset.permissions.length && preset.id !== "SUPER_ADMIN"
-                        ? "border-emerald-600 bg-emerald-50 shadow-2xs ring-1 ring-emerald-600"
-                        : "border-slate-200 hover:border-slate-300 hover:bg-slate-50 bg-white"
+                        ? "border-emerald-600 bg-emerald-50  ring-1 ring-emerald-600"
+                        : "border-border hover:border-border hover:bg-secondary bg-white"
                     )}
                   >
-                    <p className="font-bold text-xs text-slate-900 truncate">{preset.name}</p>
-                    <p className="text-[10px] text-slate-500 line-clamp-2 leading-tight">{preset.description}</p>
+                    <p className="font-bold text-sm text-foreground truncate">{preset.name}</p>
+                    <p className="text-sm text-muted-foreground line-clamp-2 leading-tight">{preset.description}</p>
                   </button>
                 ))}
               </div>
@@ -620,7 +617,7 @@ export function AdminUserManager({
             {!newIsSuperAdmin && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between border-b pb-2">
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
                     <Key className="h-4 w-4 text-emerald-700" />
                     <span>Ayrıntılı Yetki Matrisi ({newPermissions.length}/{ALL_PERMISSIONS.length} Seçili)</span>
                   </h3>
@@ -629,15 +626,15 @@ export function AdminUserManager({
                     <button
                       type="button"
                       onClick={() => setNewPermissions(ALL_PERMISSIONS)}
-                      className="text-xs font-bold text-emerald-700 hover:underline"
+                      className="text-sm font-bold text-emerald-700 hover:underline"
                     >
                       Tümünü Seç
                     </button>
-                    <span className="text-slate-300">•</span>
+                    <span className="text-muted-foreground">•</span>
                     <button
                       type="button"
                       onClick={() => setNewPermissions([])}
-                      className="text-xs font-bold text-slate-500 hover:underline"
+                      className="text-sm font-bold text-muted-foreground hover:underline"
                     >
                       Temizle
                     </button>
@@ -653,23 +650,23 @@ export function AdminUserManager({
                     return (
                       <div
                         key={group.id}
-                        className="bg-white rounded-2xl border border-slate-200 p-3 space-y-2.5 shadow-2xs flex flex-col justify-between"
+                        className="bg-white rounded-xl border border-border p-3 space-y-2.5 flex flex-col justify-between"
                       >
                         <div>
-                          <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 gap-2">
+                          <div className="flex items-center justify-between pb-1.5 border-b border-border gap-2">
                             <div className="min-w-0 flex-1">
-                              <h4 className="font-bold text-xs text-slate-900 truncate">{group.title}</h4>
+                              <h4 className="font-bold text-sm text-foreground truncate">{group.title}</h4>
                             </div>
                             <button
                               type="button"
                               onClick={() => toggleGroupPermissionsForNew(groupKeys)}
                               className={cn(
-                                "text-[10px] font-bold px-2 py-0.5 rounded-md transition-colors shrink-0",
+                                "text-sm font-bold px-2 py-0.5 rounded-md transition-colors shrink-0",
                                 allSelected
                                   ? "bg-emerald-100 text-emerald-900"
                                   : someSelected
                                   ? "bg-amber-100 text-amber-900"
-                                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                  : "bg-secondary text-muted-foreground hover:bg-slate-200"
                               )}
                             >
                               {allSelected ? "Tümü Açık" : "Grubu Seç"}
@@ -682,7 +679,7 @@ export function AdminUserManager({
                               return (
                                 <label
                                   key={perm.key}
-                                  className="flex items-start gap-2 text-xs cursor-pointer p-1 rounded-md hover:bg-slate-50 transition-colors"
+                                  className="flex items-start gap-2 text-sm cursor-pointer p-1 rounded-md hover:bg-secondary transition-colors"
                                 >
                                   <input
                                     type="checkbox"
@@ -691,7 +688,7 @@ export function AdminUserManager({
                                     className="h-3.5 w-3.5 rounded-sm text-emerald-700 focus:ring-emerald-600 mt-0.5 shrink-0 cursor-pointer"
                                   />
                                   <div className="space-y-0.5 min-w-0">
-                                    <span className={cn("text-[11px] block leading-tight truncate", isChecked ? "text-slate-900 font-bold" : "text-slate-600 font-medium")}>
+                                    <span className={cn("text-sm block leading-tight truncate", isChecked ? "text-foreground font-bold" : "text-muted-foreground font-medium")}>
                                       {perm.label}
                                     </span>
                                   </div>
@@ -712,14 +709,14 @@ export function AdminUserManager({
                 type="button"
                 variant="outline"
                 onClick={() => setCreateModalOpen(false)}
-                className="rounded-2xl text-xs font-bold"
+                className="rounded-xl text-sm font-bold"
               >
                 Vazgeç
               </Button>
               <Button
                 type="submit"
                 disabled={loading}
-                className="rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-6"
+                className="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-6"
               >
                 {loading ? "Oluşturuluyor..." : "Yöneticiyi Kaydet"}
               </Button>
@@ -732,10 +729,10 @@ export function AdminUserManager({
       <Dialog open={!!editingUser} onOpenChange={(open) => !open && setEditingUser(null)}>
         <DialogContent 
           style={{ width: "96vw", maxWidth: "1600px" }}
-          className="max-h-[94vh] overflow-y-auto rounded-3xl p-6 sm:p-8 bg-white border border-slate-200 shadow-2xl"
+          className="max-h-[94vh] overflow-y-auto rounded-xl p-6 sm:p-8 bg-white border border-border "
         >
           <DialogHeader>
-            <DialogTitle className="font-heading text-xl font-bold text-slate-900 flex items-center gap-2">
+            <DialogTitle className="font-heading text-xl font-bold text-foreground flex items-center gap-2">
               <PencilSimple className="h-5 w-5 text-emerald-700" weight="bold" />
               <span>&quot;{editingUser?.name || editingUser?.email}&quot; Yetkilerini Düzenle</span>
             </DialogTitle>
@@ -745,52 +742,52 @@ export function AdminUserManager({
             {/* Üst Satır: Hesap Bilgileri & Süper Admin Seçeneği */}
             <div className="grid lg:grid-cols-3 gap-4">
               {/* Hesap Bilgileri */}
-              <div className="lg:col-span-2 bg-slate-50/80 p-4 rounded-2xl border border-slate-200/90 space-y-3">
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+              <div className="lg:col-span-2 bg-secondary p-4 rounded-xl border border-border space-y-3">
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
                   <Users className="h-4 w-4 text-emerald-700" />
                   <span>Hesap Bilgileri</span>
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-800">Ad Soyad *</Label>
+                    <Label className="text-sm font-bold text-foreground">Ad Soyad *</Label>
                     <Input
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
-                      className="rounded-xl text-xs bg-white h-9"
+                      className="rounded-xl text-sm bg-white h-9"
                       required
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-800">E-Posta *</Label>
+                    <Label className="text-sm font-bold text-foreground">E-Posta *</Label>
                     <Input
                       type="email"
                       value={editEmail}
                       onChange={(e) => setEditEmail(e.target.value)}
-                      className="rounded-xl text-xs bg-white h-9"
+                      className="rounded-xl text-sm bg-white h-9"
                       required
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-800">Yeni Şifre</Label>
+                    <Label className="text-sm font-bold text-foreground">Yeni Şifre</Label>
                     <Input
                       type="password"
                       value={editPassword}
                       onChange={(e) => setEditPassword(e.target.value)}
                       placeholder="Değişmeyecekse boş"
-                      className="rounded-xl text-xs bg-white h-9"
+                      className="rounded-xl text-sm bg-white h-9"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-[11px] font-bold text-slate-800">Telefon</Label>
+                    <Label className="text-sm font-bold text-foreground">Telefon</Label>
                     <Input
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="+1 (555) 000-0000"
-                      className="rounded-xl text-xs bg-white h-9"
+                      className="rounded-xl text-sm bg-white h-9"
                     />
                   </div>
                 </div>
@@ -798,13 +795,13 @@ export function AdminUserManager({
 
               {/* Süper Admin Kutusu */}
               <div className={cn(
-                "p-4 rounded-2xl border transition-all flex flex-col justify-between gap-2",
-                editIsSuperAdmin ? "bg-amber-50/90 border-amber-400" : "bg-slate-50 border-slate-200"
+                "p-4 rounded-xl border transition-all flex flex-col justify-between gap-2",
+                editIsSuperAdmin ? "bg-amber-50/90 border-amber-400" : "bg-secondary border-border"
               )}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <Crown className="h-4 w-4 text-amber-600" weight="fill" />
-                    <p className="text-xs font-bold text-slate-900">Tam Yetkili Süper Admin</p>
+                    <p className="text-sm font-bold text-foreground">Tam Yetkili Süper Admin</p>
                   </div>
                   <input
                     type="checkbox"
@@ -819,7 +816,7 @@ export function AdminUserManager({
                     className="h-5 w-5 rounded-md text-amber-600 focus:ring-amber-500 cursor-pointer"
                   />
                 </div>
-                <p className="text-[11px] text-slate-600 leading-tight">
+                <p className="text-sm text-muted-foreground leading-tight">
                   Tüm yetkileri koşulsuz verir ve yeni yönetici ekleme/silme yetkisi tanır.
                 </p>
               </div>
@@ -828,7 +825,7 @@ export function AdminUserManager({
             {/* Hazır Rol Şablonları */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <Label className="text-sm font-bold text-foreground flex items-center gap-1.5">
                   <Crown className="h-4 w-4 text-amber-600" />
                   <span>Hazır Rol Şablonu Uygula</span>
                 </Label>
@@ -843,14 +840,14 @@ export function AdminUserManager({
                     className={cn(
                       "p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-1",
                       editIsSuperAdmin && preset.id === "SUPER_ADMIN"
-                        ? "border-amber-500 bg-amber-50 shadow-2xs ring-1 ring-amber-500"
+                        ? "border-amber-500 bg-amber-50  ring-1 ring-amber-500"
                         : !editIsSuperAdmin && editPermissions.length === preset.permissions.length && preset.id !== "SUPER_ADMIN"
-                        ? "border-emerald-600 bg-emerald-50 shadow-2xs ring-1 ring-emerald-600"
-                        : "border-slate-200 hover:border-slate-300 hover:bg-slate-50 bg-white"
+                        ? "border-emerald-600 bg-emerald-50  ring-1 ring-emerald-600"
+                        : "border-border hover:border-border hover:bg-secondary bg-white"
                     )}
                   >
-                    <p className="font-bold text-xs text-slate-900 truncate">{preset.name}</p>
-                    <p className="text-[10px] text-slate-500 line-clamp-2 leading-tight">{preset.description}</p>
+                    <p className="font-bold text-sm text-foreground truncate">{preset.name}</p>
+                    <p className="text-sm text-muted-foreground line-clamp-2 leading-tight">{preset.description}</p>
                   </button>
                 ))}
               </div>
@@ -860,7 +857,7 @@ export function AdminUserManager({
             {!editIsSuperAdmin && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between border-b pb-2">
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
                     <Key className="h-4 w-4 text-emerald-700" />
                     <span>Ayrıntılı Yetki Matrisi ({editPermissions.length}/{ALL_PERMISSIONS.length} Seçili)</span>
                   </h3>
@@ -869,15 +866,15 @@ export function AdminUserManager({
                     <button
                       type="button"
                       onClick={() => setEditPermissions(ALL_PERMISSIONS)}
-                      className="text-xs font-bold text-emerald-700 hover:underline"
+                      className="text-sm font-bold text-emerald-700 hover:underline"
                     >
                       Tümünü Seç
                     </button>
-                    <span className="text-slate-300">•</span>
+                    <span className="text-muted-foreground">•</span>
                     <button
                       type="button"
                       onClick={() => setEditPermissions([])}
-                      className="text-xs font-bold text-slate-500 hover:underline"
+                      className="text-sm font-bold text-muted-foreground hover:underline"
                     >
                       Temizle
                     </button>
@@ -893,23 +890,23 @@ export function AdminUserManager({
                     return (
                       <div
                         key={group.id}
-                        className="bg-white rounded-2xl border border-slate-200 p-3 space-y-2.5 shadow-2xs flex flex-col justify-between"
+                        className="bg-white rounded-xl border border-border p-3 space-y-2.5 flex flex-col justify-between"
                       >
                         <div>
-                          <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 gap-2">
+                          <div className="flex items-center justify-between pb-1.5 border-b border-border gap-2">
                             <div className="min-w-0 flex-1">
-                              <h4 className="font-bold text-xs text-slate-900 truncate">{group.title}</h4>
+                              <h4 className="font-bold text-sm text-foreground truncate">{group.title}</h4>
                             </div>
                             <button
                               type="button"
                               onClick={() => toggleGroupPermissionsForEdit(groupKeys)}
                               className={cn(
-                                "text-[10px] font-bold px-2 py-0.5 rounded-md transition-colors shrink-0",
+                                "text-sm font-bold px-2 py-0.5 rounded-md transition-colors shrink-0",
                                 allSelected
                                   ? "bg-emerald-100 text-emerald-900"
                                   : someSelected
                                   ? "bg-amber-100 text-amber-900"
-                                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                  : "bg-secondary text-muted-foreground hover:bg-slate-200"
                               )}
                             >
                               {allSelected ? "Tümü Açık" : "Grubu Seç"}
@@ -922,7 +919,7 @@ export function AdminUserManager({
                               return (
                                 <label
                                   key={perm.key}
-                                  className="flex items-start gap-2 text-xs cursor-pointer p-1 rounded-md hover:bg-slate-50 transition-colors"
+                                  className="flex items-start gap-2 text-sm cursor-pointer p-1 rounded-md hover:bg-secondary transition-colors"
                                 >
                                   <input
                                     type="checkbox"
@@ -931,7 +928,7 @@ export function AdminUserManager({
                                     className="h-3.5 w-3.5 rounded-sm text-emerald-700 focus:ring-emerald-600 mt-0.5 shrink-0 cursor-pointer"
                                   />
                                   <div className="space-y-0.5 min-w-0">
-                                    <span className={cn("text-[11px] block leading-tight truncate", isChecked ? "text-slate-900 font-bold" : "text-slate-600 font-medium")}>
+                                    <span className={cn("text-sm block leading-tight truncate", isChecked ? "text-foreground font-bold" : "text-muted-foreground font-medium")}>
                                       {perm.label}
                                     </span>
                                   </div>
@@ -948,7 +945,7 @@ export function AdminUserManager({
             )}
 
             <div className="flex items-center justify-between pt-3 border-t">
-              <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm font-bold text-foreground cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editIsActive}
@@ -963,14 +960,14 @@ export function AdminUserManager({
                   type="button"
                   variant="outline"
                   onClick={() => setEditingUser(null)}
-                  className="rounded-2xl text-xs font-bold"
+                  className="rounded-xl text-sm font-bold"
                 >
                   Vazgeç
                 </Button>
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-6"
+                  className="rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm px-6"
                 >
                   {loading ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
                 </Button>

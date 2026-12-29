@@ -1,17 +1,17 @@
+import { requirePagePermission } from "@/lib/authz";
+import { PageHeader } from "@/components/admin/page-header";
 import { prisma } from "@/lib/prisma";
 import { BlogManager } from "@/components/admin/blog-manager";
 
-export const metadata = { title: "Blog | Admin" };
+export const metadata = { title: "Blog" };
 
 export default async function AdminBlogPage() {
+  await requirePagePermission("cms.view");
   const posts = await prisma.blogPost.findMany({ orderBy: { createdAt: "desc" } });
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-heading text-2xl font-semibold">Blog Yazıları</h1>
-        <p className="mt-1 text-muted-foreground">{posts.length} yazı</p>
-      </div>
+    <div>
+      <PageHeader title="Blog" text="Bakım önerileri ve duyurular." />
       <BlogManager
         posts={posts.map((p) => ({
           id: p.id,

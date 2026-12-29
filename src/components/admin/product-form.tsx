@@ -3,14 +3,13 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Plus, Trash, WarningCircle, UploadSimple, SpinnerGap, ImageSquare, Star, Tag } from "@phosphor-icons/react/ssr";
+import { Plus, Trash, WarningCircle, UploadSimple, SpinnerGap, Star, } from "@phosphor-icons/react/ssr";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { upsertProduct, deleteProduct, type ProductFormInput } from "@/lib/actions/admin/products";
-import { CloudinaryUploadButton } from "@/components/admin/cloudinary-upload-button";
 import { MediaPickerModal } from "@/components/admin/media-picker-modal";
 
 interface CategoryOption {
@@ -228,7 +227,7 @@ export function ProductForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Sol Kolon: Temel Bilgiler ve Görseller */}
-        <div className="flex flex-col gap-4 lg:col-span-2 rounded-2xl bg-card p-5 ring-1 ring-border/60">
+        <div className="flex flex-col gap-4 lg:col-span-2 rounded-xl bg-card p-5 ring-1 ring-border/60">
           <h2 className="font-heading text-lg font-semibold">Temel Bilgiler</h2>
 
           <div>
@@ -299,11 +298,11 @@ export function ProductForm({
           </div>
 
           {/* Ürün Görselleri Yönetimi */}
-          <div className="space-y-3 rounded-2xl bg-slate-50/80 border border-slate-200 p-4">
+          <div className="space-y-3 rounded-xl bg-secondary border border-border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <Label className="text-xs font-bold text-slate-800">Ürün Görselleri ({imageList.length})</Label>
-                <p className="text-[11px] text-muted-foreground">İlk görsel vitrinde ve ana kartlarda kapak olarak kullanılır.</p>
+                <Label className="text-sm font-bold text-foreground">Ürün Görselleri ({imageList.length})</Label>
+                <p className="text-sm text-muted-foreground">İlk görsel vitrinde ve ana kartlarda kapak olarak kullanılır.</p>
               </div>
 
               <div className="flex items-center gap-2">
@@ -323,7 +322,7 @@ export function ProductForm({
                   size="sm"
                   disabled={uploadingImage}
                   onClick={() => fileInputRef.current?.click()}
-                  className="gap-1 text-xs rounded-xl bg-white hover:bg-slate-50 cursor-pointer"
+                  className="gap-1 text-sm rounded-xl bg-white hover:bg-secondary cursor-pointer"
                 >
                   {uploadingImage ? (
                     <>
@@ -343,7 +342,7 @@ export function ProductForm({
                   variant="outline" 
                   size="sm" 
                   onClick={() => setMediaPickerOpen(true)}
-                  className="text-xs rounded-xl bg-white hover:bg-slate-50 cursor-pointer"
+                  className="text-sm rounded-xl bg-white hover:bg-secondary cursor-pointer"
                 >
                   Medyadan Seç
                 </Button>
@@ -354,11 +353,11 @@ export function ProductForm({
             {imageList.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 pt-1">
                 {imageList.map((url, idx) => (
-                  <div key={idx} className="group relative rounded-xl overflow-hidden border border-slate-200 bg-white aspect-square shadow-2xs">
+                  <div key={idx} className="group relative rounded-xl overflow-hidden border border-border bg-white aspect-square">
                     <Image src={url} alt={`Ürün görseli ${idx + 1}`} fill unoptimized className="object-cover" />
                     
                     {idx === 0 && (
-                      <span className="absolute top-1.5 left-1.5 bg-emerald-700 text-white text-[9px] font-black px-1.5 py-0.5 rounded-md flex items-center gap-0.5 shadow-xs">
+                      <span className="absolute top-1.5 left-1.5 bg-emerald-700 text-white text-sm font-semibold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
                         <Star className="h-2.5 w-2.5" weight="fill" />
                         Kapak
                       </span>
@@ -367,7 +366,7 @@ export function ProductForm({
                     <button
                       type="button"
                       onClick={() => removeImage(idx)}
-                      className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/60 hover:bg-rose-600 text-white flex items-center justify-center transition-colors shadow-xs cursor-pointer opacity-80 group-hover:opacity-100"
+                      className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full bg-black/60 hover:bg-rose-600 text-white flex items-center justify-center transition-colors cursor-pointer opacity-80 group-hover:opacity-100"
                       title="Görseli Kaldır"
                     >
                       <Trash className="h-3.5 w-3.5" />
@@ -378,14 +377,14 @@ export function ProductForm({
             )}
 
             <div>
-              <Label htmlFor="images" className="text-[11px] font-semibold text-slate-600">Görsel URL Linkleri (Manuel Düzenleme)</Label>
+              <Label htmlFor="images" className="text-sm font-semibold text-muted-foreground">Görsel URL Linkleri (Manuel Düzenleme)</Label>
               <Textarea
                 id="images"
                 rows={2}
                 placeholder="https://..., https://..."
                 value={form.images}
                 onChange={(e) => setForm((f) => ({ ...f, images: e.target.value }))}
-                className="mt-1 text-xs font-mono rounded-xl bg-white"
+                className="mt-1 text-sm font-mono rounded-xl bg-white"
               />
             </div>
           </div>
@@ -393,7 +392,7 @@ export function ProductForm({
 
         {/* Sağ Kolon: Kategori, Fiyat, İndirim ve Yayın Ayarları */}
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-4 rounded-2xl bg-card p-5 ring-1 ring-border/60">
+          <div className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-border/60">
             <h2 className="font-heading text-lg font-semibold">Yayın & Fiyat Ayarları</h2>
             <div>
               <Label htmlFor="categoryId">Kategori</Label>
@@ -416,11 +415,11 @@ export function ProductForm({
             </div>
 
             {/* Fiyatlandırma & İndirim Yönetimi */}
-            <div className="space-y-3 rounded-xl bg-slate-50/80 border border-slate-200/90 p-3.5 mt-1">
+            <div className="space-y-3 rounded-xl bg-secondary border border-border p-3.5 mt-1">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label className="text-xs font-bold text-slate-800">İndirim Uygula</Label>
-                  <p className="text-[11px] text-muted-foreground">Ürüne yüzde veya tutar indirimi tanımlayın.</p>
+                  <Label className="text-sm font-bold text-foreground">İndirim Uygula</Label>
+                  <p className="text-sm text-muted-foreground">Ürüne yüzde veya tutar indirimi tanımlayın.</p>
                 </div>
                 <Switch
                   checked={hasDiscount}
@@ -439,14 +438,14 @@ export function ProductForm({
               </div>
 
               {hasDiscount && (
-                <div className="space-y-2.5 pt-2 border-t border-dashed border-slate-200">
+                <div className="space-y-2.5 pt-2 border-t border-dashed border-border">
                   {/* İndirim Türü Seçimi */}
-                  <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-200 text-xs">
+                  <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-border text-sm">
                     <button
                       type="button"
                       onClick={() => setDiscountMode("percent")}
                       className={`flex-1 py-1 rounded-md font-bold transition-all text-center cursor-pointer ${
-                        discountMode === "percent" ? "bg-rose-50 text-rose-700 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                        discountMode === "percent" ? "bg-rose-50 text-rose-700 " : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       Yüzde (%) ile
@@ -455,7 +454,7 @@ export function ProductForm({
                       type="button"
                       onClick={() => setDiscountMode("amount")}
                       className={`flex-1 py-1 rounded-md font-bold transition-all text-center cursor-pointer ${
-                        discountMode === "amount" ? "bg-rose-50 text-rose-700 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                        discountMode === "amount" ? "bg-rose-50 text-rose-700 " : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       Eski Fiyat (₺) ile
@@ -464,7 +463,7 @@ export function ProductForm({
 
                   {discountMode === "percent" ? (
                     <div>
-                      <Label className="text-[11px] font-bold text-slate-700">İndirim Oranı (%)</Label>
+                      <Label className="text-sm font-bold text-foreground">İndirim Oranı (%)</Label>
                       <div className="relative mt-1">
                         <Input
                           type="number"
@@ -483,14 +482,14 @@ export function ProductForm({
                               }
                             }
                           }}
-                          className="rounded-lg text-xs h-8.5 pr-8"
+                          className="rounded-lg text-sm h-8.5 pr-8"
                         />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">%</span>
                       </div>
                     </div>
                   ) : (
                     <div>
-                      <Label className="text-[11px] font-bold text-slate-700">İndirimsiz Liste Fiyatı (₺)</Label>
+                      <Label className="text-sm font-bold text-foreground">İndirimsiz Liste Fiyatı (₺)</Label>
                       <Input
                         type="number"
                         step="0.01"
@@ -500,23 +499,23 @@ export function ProductForm({
                           const val = e.target.value ? Number(e.target.value) : null;
                           setForm((f) => ({ ...f, compareAtPrice: val }));
                         }}
-                        className="mt-1 rounded-lg text-xs h-8.5"
+                        className="mt-1 rounded-lg text-sm h-8.5"
                       />
                     </div>
                   )}
 
                   {/* Canlı İndirim Özeti */}
                   {form.compareAtPrice && form.variants[0]?.price && form.compareAtPrice > form.variants[0].price ? (
-                    <div className="bg-rose-50/70 border border-rose-200/80 rounded-xl p-2.5 text-xs flex items-center justify-between">
+                    <div className="bg-rose-50/70 border border-rose-200/80 rounded-xl p-2.5 text-sm flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] text-slate-500 block">Üründe Görünecek:</span>
-                        <span className="font-black text-rose-700 text-xs">
+                        <span className="text-sm text-muted-foreground block">Üründe Görünecek:</span>
+                        <span className="font-semibold text-rose-700 text-sm">
                           %{Math.round(((form.compareAtPrice - form.variants[0].price) / form.compareAtPrice) * 100)} İndirim
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="text-[10px] text-slate-400 line-through block">₺{form.compareAtPrice}</span>
-                        <span className="font-bold text-emerald-800 text-xs">Satış: ₺{form.variants[0].price}</span>
+                        <span className="text-sm text-muted-foreground line-through block">₺{form.compareAtPrice}</span>
+                        <span className="font-bold text-emerald-800 text-sm">Satış: ₺{form.variants[0].price}</span>
                       </div>
                     </div>
                   ) : null}
@@ -563,7 +562,7 @@ export function ProductForm({
           </div>
 
           {isEdit && (
-            <Button type="button" variant="outline" onClick={handleDelete} className="text-destructive">
+            <Button type="button" variant="outline" onClick={handleDelete} disabled={isDeleting} className="text-destructive">
               <Trash className="mr-2 h-4 w-4" aria-hidden />
               Ürünü Sil
             </Button>
@@ -572,7 +571,7 @@ export function ProductForm({
       </div>
 
       {/* Alt Bölüm: Varyantlar */}
-      <div className="flex flex-col gap-4 rounded-2xl bg-card p-5 ring-1 ring-border/60">
+      <div className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-border/60">
         <div className="flex items-center justify-between">
           <h2 className="font-heading text-lg font-semibold">Varyantlar & Fiyat</h2>
           <Button
@@ -650,7 +649,7 @@ export function ProductForm({
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
-                <Label className="text-xs">Vazo Dahil</Label>
+                <Label className="text-sm">Vazo Dahil</Label>
                 <div className="flex items-center gap-2">
                   <Switch
                     checked={variant.includesVase}

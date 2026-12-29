@@ -1,17 +1,12 @@
-import { auth } from "@/lib/auth";
+import { requirePagePermission } from "@/lib/authz";
+import { PageHeader } from "@/components/admin/page-header";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
 import { AddonManager } from "@/components/admin/addon-manager";
 
-export const metadata = {
-  title: "Ekstralar | Florist Commerce Admin",
-};
+export const metadata = { title: "Ekstralar" };
 
 export default async function AddonsPage() {
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "STAFF")) {
-    redirect("/admin/login");
-  }
+  await requirePagePermission("addons.view");
 
   const [addons, categories, products] = await Promise.all([
     prisma.addon.findMany({
@@ -71,13 +66,8 @@ export default async function AddonsPage() {
   }));
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">Ekstralar (Addon)</h1>
-        <p className="text-muted-foreground mt-2">
-          Ürünlerin yanında satılabilecek ek ürünleri (çikolata, vazo, ayıcık vb.) genel, kategori ağacı veya özel ürün bazlı buradan yönetebilirsiniz.
-        </p>
-      </div>
+    <div>
+      <PageHeader title="Ekstralar" text="Çiçeğin yanında önerilen vazo, çikolata gibi küçük ürünler." />
 
       <AddonManager
         initialAddons={sanitizedAddons}

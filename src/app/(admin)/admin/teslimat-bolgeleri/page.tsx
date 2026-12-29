@@ -1,17 +1,17 @@
+import { requirePagePermission } from "@/lib/authz";
+import { PageHeader } from "@/components/admin/page-header";
 import { prisma } from "@/lib/prisma";
 import { DeliveryZoneManager } from "@/components/admin/delivery-zone-manager";
 
-export const metadata = { title: "Teslimat Bölgeleri | Admin" };
+export const metadata = { title: "Teslimat bölgeleri" };
 
 export default async function AdminDeliveryZonesPage() {
+  await requirePagePermission("delivery.view");
   const zones = await prisma.deliveryZone.findMany({ orderBy: { name: "asc" } });
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-heading text-2xl font-semibold">Teslimat Bölgeleri</h1>
-        <p className="mt-1 text-muted-foreground">{zones.length} bölge tanımlı</p>
-      </div>
+    <div>
+      <PageHeader title="Teslimat bölgeleri" text="Yalnızca buradaki ilçelere sipariş alınır." />
       <DeliveryZoneManager
         zones={zones.map((z) => ({
           id: z.id,

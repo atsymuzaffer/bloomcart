@@ -15,7 +15,9 @@ import { PencilSimple } from "@phosphor-icons/react";
 import { updateBanner } from "@/lib/actions/settings";
 import { ImageUploadInput } from "@/components/admin/image-upload-input";
 
-export function EditBannerModal({ banner }: { banner: any }) {
+interface Banner { id: string; title: string; subtitle: string | null; desktopImage: string; buttonText: string | null; buttonUrl: string | null; location: string; order: number }
+
+export function EditBannerModal({ banner }: { banner: Banner }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -44,14 +46,9 @@ export function EditBannerModal({ banner }: { banner: any }) {
         order,
       });
 
-      if (res.success) {
-        
-        setOpen(false);
-      } else {
-        
-      }
-    } catch (error) {
-      
+      if (res.success) setOpen(false);
+    } catch {
+      alert("Banner kaydedilemedi. Görsel adresini kontrol edip tekrar deneyin.");
     } finally {
       setLoading(false);
     }
@@ -60,21 +57,21 @@ export function EditBannerModal({ banner }: { banner: any }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="rounded-xl p-2 text-slate-600 hover:bg-slate-100">
+        <Button variant="ghost" size="sm" className="rounded-xl p-2 text-muted-foreground hover:bg-secondary">
           <PencilSimple className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl max-h-[88vh] overflow-y-auto rounded-3xl p-6">
+      <DialogContent className="sm:max-w-xl max-h-[88vh] overflow-y-auto rounded-xl p-6">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold text-slate-900">Banner Düzenle</DialogTitle>
+          <DialogTitle className="text-lg font-bold text-foreground">Banner Düzenle</DialogTitle>
         </DialogHeader>
         <form action={handleUpdate} className="space-y-4">
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold">Banner Başlığı</Label>
+            <Label className="text-sm font-bold">Banner Başlığı</Label>
             <Input name="title" required defaultValue={banner.title} className="rounded-xl" />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs font-bold">Alt Başlık / Açıklama</Label>
+            <Label className="text-sm font-bold">Alt Başlık / Açıklama</Label>
             <Input name="subtitle" defaultValue={banner.subtitle || ""} className="rounded-xl" />
           </div>
           <ImageUploadInput
@@ -86,28 +83,28 @@ export function EditBannerModal({ banner }: { banner: any }) {
           />
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold">Buton Metni</Label>
+              <Label className="text-sm font-bold">Buton Metni</Label>
               <Input name="buttonText" defaultValue={banner.buttonText || ""} className="rounded-xl" />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold">Yönlendirme Linki</Label>
+              <Label className="text-sm font-bold">Yönlendirme Linki</Label>
               <Input name="buttonUrl" defaultValue={banner.buttonUrl || ""} className="rounded-xl" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold">Banner Konumu</Label>
+              <Label className="text-sm font-bold">Banner Konumu</Label>
               <select
                 name="location"
                 defaultValue={banner.location || "TOP"}
-                className="w-full rounded-xl border border-slate-200 p-2 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                className="w-full rounded-xl border border-border p-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
               >
-                <option value="TOP">Üst Banner Alanı (2'li Büyük Afiş)</option>
-                <option value="BOTTOM">Alt Banner Alanı (3'lü Fırsat Afişi)</option>
+                <option value="TOP">Ana sayfanın üst kısmı</option>
+                <option value="BOTTOM">Ana sayfanın alt kısmı</option>
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-bold">Sıralama</Label>
+              <Label className="text-sm font-bold">Sıralama</Label>
               <Input name="order" type="number" defaultValue={banner.order} className="rounded-xl" />
             </div>
           </div>

@@ -1,9 +1,13 @@
+import { requirePagePermission } from "@/lib/authz";
+import { PageHeader } from "@/components/admin/page-header";
+import { storeToday } from "@/lib/commerce/dates";
 import { prisma } from "@/lib/prisma";
 import { CouponManager } from "@/components/admin/coupon-manager";
 
-export const metadata = { title: "Kupon Yönetimi | Admin" };
+export const metadata = { title: "Kuponlar" };
 
 export default async function AdminCouponsPage() {
+  await requirePagePermission("coupons.view");
   const [coupons, categories, products] = await Promise.all([
     prisma.coupon.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.category.findMany({
@@ -18,13 +22,8 @@ export default async function AdminCouponsPage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-heading text-2xl font-bold text-slate-900">İndirim Kuponları</h1>
-        <p className="mt-1 text-xs text-slate-500">
-          Kişiselleştirilmiş müşteri kuponları, genel indirim kodları, kategori ve ürün bazlı kampanyaları yönetin.
-        </p>
-      </div>
+    <div>
+      <PageHeader title="Kuponlar" text="İndirim kodlarını, koşullarını ve kimlerin kullanabileceğini belirleyin." />
       <CouponManager
         coupons={coupons.map((c) => ({
           id: c.id,
@@ -35,10 +34,11 @@ export default async function AdminCouponsPage() {
           value: Number(c.value),
           minOrderAmount: c.minOrderAmount ? Number(c.minOrderAmount) : null,
           maxDiscount: c.maxDiscount ? Number(c.maxDiscount) : null,
-          startsAt: c.startsAt ? c.startsAt.toISOString().split("T")[0] : null,
-          endsAt: c.endsAt ? c.endsAt.toISOString().split("T")[0] : null,
+          startsAt: c.startsAt ? storeToday(c.startsAt) : null,
+          endsAt: c.endsAt ? storeToday(c.endsAt) : null,
           usageLimit: c.usageLimit,
           usedCount: c.usedCount,
+          perUserLimit: c.perUserLimit,
           isActive: c.isActive,
           scope: c.scope,
           categoryIds: c.categoryIds,

@@ -1,14 +1,16 @@
+import { requirePagePermission } from "@/lib/authz";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ProductForm, type ProductFormValues } from "@/components/admin/product-form";
 
-export const metadata = { title: "Ürünü Düzenle | Admin" };
+export const metadata = { title: "Ürünü Düzenle" };
 
 export default async function EditProductPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requirePagePermission("products.edit");
   const { id } = await params;
 
   const [product, categories] = await Promise.all([
@@ -33,8 +35,8 @@ export default async function EditProductPage({
     flowerTypeTags: product.flowerTypeTags.join(", "),
     isActive: product.isActive,
     isFeatured: product.isFeatured,
-    showOnHomepage: (product as any).showOnHomepage ?? false,
-    homepageOrder: (product as any).homepageOrder ?? 0,
+    showOnHomepage: product.showOnHomepage,
+    homepageOrder: product.homepageOrder,
     images: product.images.map((img) => img.url).join(", "),
     variants: product.variants.map((v) => ({
       id: v.id,
@@ -47,7 +49,7 @@ export default async function EditProductPage({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div>
       <h1 className="font-heading text-2xl font-semibold">{product.name}</h1>
       <ProductForm
         categories={categories.map((c) => ({ id: c.id, name: c.name }))}
