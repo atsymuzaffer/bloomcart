@@ -15,7 +15,7 @@ export interface PermissionGroup {
 export const PERMISSION_GROUPS: PermissionGroup[] = [
   {
     id: "admins",
-    title: "👑 Yönetici & Yetki Yönetimi",
+    title: "Yönetici & Yetki Yönetimi",
     iconName: "ShieldCheck",
     description: "Yeni yönetici/personel hesabı açma, yetki matrisi düzenleme ve yönetici silme yetkisi.",
     permissions: [
@@ -28,7 +28,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "orders",
-    title: "📦 Sipariş Yönetimi",
+    title: "Sipariş Yönetimi",
     iconName: "ShoppingBag",
     description: "Gelen müşteri siparişleri, durum güncellemeleri ve sipariş detayları.",
     permissions: [
@@ -40,7 +40,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "products",
-    title: "🌸 Ürün Yönetimi",
+    title: "Ürün Yönetimi",
     iconName: "Flower",
     description: "Çiçek ürünleri, fiyatlar, stoklar ve görseller.",
     permissions: [
@@ -52,7 +52,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "categories",
-    title: "📂 Kategori & Taksonomi",
+    title: "Kategori & Taksonomi",
     iconName: "FolderSimple",
     description: "Ana ve alt çiçek kategorileri, taksonomi ve vitrin sıralaması.",
     permissions: [
@@ -64,7 +64,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "addons",
-    title: "🎁 Ekstralar (Addon Ürünler)",
+    title: "Ekstralar (Addon Ürünler)",
     iconName: "Package",
     description: "Çikolata, vazo, peluş oyuncak, balon gibi sepete eklenen yan ürünler.",
     permissions: [
@@ -76,7 +76,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "coupons",
-    title: "🏷️ İndirim Kuponları",
+    title: "İndirim Kuponları",
     iconName: "Tag",
     description: "Kupon kodları, yüzde/tutar indirimleri ve kampanya kuralları.",
     permissions: [
@@ -88,7 +88,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "customers",
-    title: "👥 Müşteri Yönetimi",
+    title: "Müşteri Yönetimi",
     iconName: "Users",
     description: "Kayıtlı müşteriler, sipariş geçmişleri ve adresleri.",
     permissions: [
@@ -99,7 +99,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "menus",
-    title: "🎨 Görünüm & Menüler",
+    title: "Görünüm & Menüler",
     iconName: "Layout",
     description: "Üst menü (Header), Footer sütunları ve ana sayfa vitrin blokları.",
     permissions: [
@@ -109,7 +109,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "banners",
-    title: "📢 Banner & Slaytlar",
+    title: "Banner & Slaytlar",
     iconName: "Megaphone",
     description: "Ana sayfa tepe ve alt bannerları, slayt görselleri ve yönlendirmeleri.",
     permissions: [
@@ -121,7 +121,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "cms",
-    title: "📄 İçerik, CMS & Blog",
+    title: "İçerik, CMS & Blog",
     iconName: "FileText",
     description: "Kurumsal sayfalar, HTML içerikler, blog yazıları ve kart notları.",
     permissions: [
@@ -133,7 +133,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "messages",
-    title: "✉️ İletişim Mesajları",
+    title: "İletişim Mesajları",
     iconName: "Envelope",
     description: "İletişim formundan gelen müşteri mesajları ve destek talepleri.",
     permissions: [
@@ -143,8 +143,38 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ],
   },
   {
+    id: "reviews",
+    title: "Müşteri Değerlendirmeleri",
+    iconName: "Star",
+    description: "Ürün yorumlarını yayına alma ve kaldırma.",
+    permissions: [
+      { key: "reviews.view", label: "Yorumları Görüntüleme", description: "Bekleyen ve yayındaki yorumları görebilir." },
+      { key: "reviews.moderate", label: "Yorum Onaylama / Silme", description: "Yorumu yayına alabilir, gizleyebilir veya silebilir." },
+    ],
+  },
+  {
+    id: "marketing",
+    title: "Bülten & Kurumsal Talepler",
+    iconName: "Megaphone",
+    description: "Bülten aboneleri ve kurumsal satış talepleri.",
+    permissions: [
+      { key: "marketing.view", label: "Bülten ve Talepleri Görme", description: "Aboneleri ve kurumsal talepleri görebilir." },
+      { key: "marketing.edit", label: "Talepleri Yanıtlama", description: "Kurumsal taleplerin durumunu ve notunu değiştirebilir." },
+    ],
+  },
+  {
+    id: "reports",
+    title: "Raporlar & İşlem Kaydı",
+    iconName: "ChartBar",
+    description: "Satış raporları ve yönetici işlem geçmişi.",
+    permissions: [
+      { key: "reports.view", label: "Satış Raporlarını Görme", description: "Ciro, sepet ortalaması ve çok satanları görebilir." },
+      { key: "audit.view", label: "İşlem Kaydını Görme", description: "Yöneticilerin yaptığı işlemleri inceleyebilir." },
+    ],
+  },
+  {
     id: "delivery",
-    title: "🚚 Lojistik & Teslimat",
+    title: "Lojistik & Teslimat",
     iconName: "Truck",
     description: "İlçe teslimat bölgeleri, aynı gün teslimat saatleri ve ücretler.",
     permissions: [
@@ -154,7 +184,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
   {
     id: "settings",
-    title: "⚙️ Mağaza & Ödeme Ayarları",
+    title: "Mağaza & Ödeme Ayarları",
     iconName: "Gear",
     description: "Kurumsal bilgiler, logo, İyzico API anahtarları ve footer metinleri.",
     permissions: [
@@ -171,7 +201,7 @@ export const ALL_PERMISSIONS = PERMISSION_GROUPS.flatMap((g) => g.permissions.ma
 export const ROLE_PRESETS = [
   {
     id: "SUPER_ADMIN",
-    name: "🌟 Tam Yetkili Süper Admin",
+    name: "Tam Yetkili Süper Admin",
     description: "Tüm sistem modüllerine, yönetici ekleme/silme ve sistem ayarlarına koşulsuz erişim.",
     role: "ADMIN" as const,
     isSuperAdmin: true,
@@ -179,7 +209,7 @@ export const ROLE_PRESETS = [
   },
   {
     id: "ORDER_MANAGER",
-    name: "📦 Sipariş & Lojistik Sorumlusu",
+    name: "Sipariş & Lojistik Sorumlusu",
     description: "Siparişleri yönetme, durum güncelleme, müşteri ve teslimat bölgesi takibi.",
     role: "STAFF" as const,
     isSuperAdmin: false,
@@ -192,11 +222,13 @@ export const ROLE_PRESETS = [
       "delivery.edit",
       "messages.view",
       "messages.reply",
+      "reviews.view",
+      "reviews.moderate",
     ],
   },
   {
     id: "CATALOG_MANAGER",
-    name: "🌸 Katalog & Ürün Yöneticisi",
+    name: "Katalog & Ürün Yöneticisi",
     description: "Ürün ekleme/düzenleme, kategori yönetimi, ekstralar ve indirim kuponları.",
     role: "STAFF" as const,
     isSuperAdmin: false,
@@ -225,7 +257,7 @@ export const ROLE_PRESETS = [
   },
   {
     id: "CONTENT_EDITOR",
-    name: "✍️ İçerik & CMS Editörü",
+    name: "İçerik & CMS Editörü",
     description: "Kurumsal sayfalar, blog yazıları, kart notları ve vitrin bannerları.",
     role: "STAFF" as const,
     isSuperAdmin: false,
@@ -244,7 +276,7 @@ export const ROLE_PRESETS = [
   },
   {
     id: "CUSTOMER_SUPPORT",
-    name: "🎧 Müşteri Hizmetleri Temsilcisi",
+    name: "Müşteri Hizmetleri Temsilcisi",
     description: "Gelen mesajları yanıtlama, siparişleri görüntüleme ve müşteri bilgilerini inceleme.",
     role: "STAFF" as const,
     isSuperAdmin: false,
@@ -254,20 +286,44 @@ export const ROLE_PRESETS = [
       "customers.view",
       "messages.view",
       "messages.reply",
+      "reviews.view",
+      "reviews.moderate",
     ],
   },
 ];
 
-export function hasPermission(
-  user: { role?: string; isSuperAdmin?: boolean; permissions?: string[] } | null | undefined,
-  requiredPermission: string
-): boolean {
-  if (!user) return false;
-  if (user.isSuperAdmin || (user.role === "ADMIN" && user.permissions?.includes("admins.manage"))) {
-    return true;
+export interface PermissionHolder {
+  role?: string;
+  isSuperAdmin?: boolean;
+  permissions?: string[];
+}
+
+export function hasPermission(user: PermissionHolder | null | undefined, requiredPermission: string): boolean {
+  if (!user || (user.role !== "ADMIN" && user.role !== "STAFF")) return false;
+  if (user.isSuperAdmin) return true;
+  const permissions = user.permissions ?? [];
+  // Yönetici yetkilerini dağıtabilen ADMIN tüm modülleri görür
+  if (user.role === "ADMIN" && permissions.includes("admins.manage")) return true;
+  return permissions.includes(requiredPermission);
+}
+
+/**
+ * Hiç kimse kendisinde olmayan bir yetkiyi veremez; süper yönetici hesaplarına
+ * yalnızca süper yöneticiler dokunabilir. Sorun yoksa null döner.
+ */
+export function findStaffChangeProblem(
+  actor: PermissionHolder,
+  target: PermissionHolder | null,
+  next: Required<PermissionHolder> | null
+): string | null {
+  if (actor.isSuperAdmin) return null;
+  if (target?.isSuperAdmin || next?.isSuperAdmin) {
+    return "Süper yönetici hesaplarını yalnızca süper yöneticiler düzenleyebilir.";
   }
-  if (!user.permissions || !Array.isArray(user.permissions)) {
-    return user.role === "ADMIN";
+  if (actor.role !== "ADMIN" && (target?.role === "ADMIN" || next?.role === "ADMIN")) {
+    return "Yönetici rolündeki hesapları düzenleme yetkiniz yok.";
   }
-  return user.permissions.includes(requiredPermission);
+  const granted = next?.permissions.filter((key) => !target?.permissions?.includes(key)) ?? [];
+  if (granted.some((key) => !hasPermission(actor, key))) return "Kendinizde olmayan bir yetkiyi veremezsiniz.";
+  return null;
 }

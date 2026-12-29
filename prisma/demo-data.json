@@ -4,38 +4,740 @@
     "companyName": "Example Florist",
     "email": "hello@example.com",
     "phone": "+1 (555) 000-0000",
-    "address": "Example City",
-    "announcementText": "Welcome to our sample shop"
+    "address": "Örnek Mahallesi, Çiçek Sokak No: 1, Kadıköy / İstanbul",
+    "announcementText": "1.500 TL ve üzeri siparişlerde teslimat ücretsiz",
+    "announcementUrl": "/cicekler",
+    "newsletterCouponCode": "ILKBUKET"
   },
-  "deliveryZone": {
-    "name": "Example Delivery Area",
-    "districts": ["Kadıköy"],
-    "fee": 75,
-    "sameDayCutoffTime": "15:00"
-  },
-  "deliverySlot": {
-    "name": "Example Afternoon Delivery",
-    "startTime": "12:00",
-    "endTime": "17:00"
-  },
+  "deliveryZones": [
+    {
+      "id": "sample-delivery-zone",
+      "name": "Anadolu Yakası",
+      "districts": [
+        "İstanbul - Kadıköy",
+        "İstanbul - Üsküdar",
+        "İstanbul - Ataşehir",
+        "İstanbul - Maltepe",
+        "İstanbul - Ümraniye",
+        "İstanbul - Kartal"
+      ],
+      "fee": 90,
+      "sameDayCutoffTime": "17:00"
+    },
+    {
+      "id": "sample-delivery-zone-europe",
+      "name": "Avrupa Yakası",
+      "districts": [
+        "İstanbul - Beşiktaş",
+        "İstanbul - Şişli",
+        "İstanbul - Beyoğlu",
+        "İstanbul - Sarıyer",
+        "İstanbul - Bakırköy",
+        "İstanbul - Fatih"
+      ],
+      "fee": 120,
+      "sameDayCutoffTime": "15:00"
+    }
+  ],
+  "deliverySlots": [
+    {
+      "id": "sample-slot-0",
+      "name": "Sabah",
+      "startTime": "09:00",
+      "endTime": "12:00",
+      "maxCapacity": 40,
+      "order": 0
+    },
+    {
+      "id": "sample-slot-1",
+      "name": "Öğleden sonra",
+      "startTime": "12:00",
+      "endTime": "15:00",
+      "maxCapacity": 40,
+      "order": 1
+    },
+    {
+      "id": "sample-slot-2",
+      "name": "Akşamüstü",
+      "startTime": "15:00",
+      "endTime": "18:00",
+      "maxCapacity": 40,
+      "order": 2
+    },
+    {
+      "id": "sample-slot-3",
+      "name": "Akşam",
+      "startTime": "18:00",
+      "endTime": "21:00",
+      "maxCapacity": 40,
+      "order": 3
+    }
+  ],
+  "coupons": [
+    {
+      "code": "ILKBUKET",
+      "title": "İlk siparişe %10",
+      "description": "Yeni üyelerin ilk siparişinde geçerlidir.",
+      "type": "PERCENT",
+      "value": 10,
+      "maxDiscount": 250,
+      "perUserLimit": 1
+    }
+  ],
   "categories": [
     {
-      "name": "Sample Bouquets",
-      "slug": "sample-bouquets",
+      "name": "Buketler",
+      "slug": "buketler",
+      "image": "/images/demo/mevsim-buketi.svg",
       "products": [
         {
-          "name": "Example Garden Bouquet",
-          "slug": "example-garden-bouquet",
-          "description": "A synthetic sample bouquet for local development.",
-          "basePrice": 450
+          "name": "Mevsim Buketi",
+          "slug": "mevsim-buketi",
+          "description": "Şakayık, gül, papatya ve laleden oluşan, her hafta mevsimine göre yenilenen karışık buket. Çiçeklerin tonu tazeliğe göre küçük farklar gösterebilir.",
+          "basePrice": 890,
+          "compareAtPrice": null,
+          "isFeatured": true,
+          "image": "/images/demo/mevsim-buketi.svg",
+          "careInstructions": "Sapların ucunu verev kesip temiz vazoya koyun. Suyu iki günde bir değiştirin ve çiçekleri doğrudan güneşten, kalorifer ve klimadan uzak tutun.",
+          "occasionTags": [
+            "Doğum günü",
+            "Yeni iş ve tebrik",
+            "Yeni bebek"
+          ],
+          "flowerTypeTags": [
+            "Karışık"
+          ],
+          "variants": [
+            {
+              "size": "SMALL",
+              "label": "Küçük (12 dal)",
+              "price": 890,
+              "stock": 18
+            },
+            {
+              "size": "MEDIUM",
+              "label": "Orta (18 dal)",
+              "price": 1190,
+              "stock": 14
+            },
+            {
+              "size": "LARGE",
+              "label": "Büyük (26 dal)",
+              "price": 1590,
+              "stock": 8
+            }
+          ]
         },
         {
-          "name": "Example Pastel Bouquet",
-          "slug": "example-pastel-bouquet",
-          "description": "A synthetic sample bouquet for local development.",
-          "basePrice": 550
+          "name": "Şakayık Buketi",
+          "slug": "sakayik-buketi",
+          "description": "Pembe ve fuşya tonlarında iri şakayıklar. Kapalı tomurcuklar iki gün içinde vazoda açılır.",
+          "basePrice": 1390,
+          "compareAtPrice": null,
+          "isFeatured": true,
+          "image": "/images/demo/sakayik-buketi.svg",
+          "careInstructions": "Sapların ucunu verev kesip temiz vazoya koyun. Suyu iki günde bir değiştirin ve çiçekleri doğrudan güneşten, kalorifer ve klimadan uzak tutun.",
+          "occasionTags": [
+            "Yıl dönümü",
+            "Doğum günü"
+          ],
+          "flowerTypeTags": [
+            "Şakayık"
+          ],
+          "variants": [
+            {
+              "size": "MEDIUM",
+              "label": "9 dal",
+              "price": 1390,
+              "stock": 10
+            },
+            {
+              "size": "LARGE",
+              "label": "15 dal",
+              "price": 2090,
+              "stock": 5
+            }
+          ]
+        },
+        {
+          "name": "Lale Buketi",
+          "slug": "lale-buketi",
+          "description": "Turuncu, sarı ve pembe lalelerden canlı bir buket. Laleler vazoda büyümeye devam eder.",
+          "basePrice": 690,
+          "compareAtPrice": 820,
+          "isFeatured": false,
+          "image": "/images/demo/lale-buketi.svg",
+          "careInstructions": "Sapların ucunu verev kesip temiz vazoya koyun. Suyu iki günde bir değiştirin ve çiçekleri doğrudan güneşten, kalorifer ve klimadan uzak tutun.",
+          "occasionTags": [
+            "Doğum günü",
+            "Yeni iş ve tebrik"
+          ],
+          "flowerTypeTags": [
+            "Lale"
+          ],
+          "variants": [
+            {
+              "size": "SMALL",
+              "label": "15 dal",
+              "price": 690,
+              "stock": 20
+            },
+            {
+              "size": "MEDIUM",
+              "label": "25 dal",
+              "price": 990,
+              "stock": 12
+            }
+          ]
+        },
+        {
+          "name": "Papatya Demeti",
+          "slug": "papatya-demeti",
+          "description": "Kraft kâğıda sarılı, bol çiçekli beyaz papatyalar. Sade ve uzun ömürlü.",
+          "basePrice": 490,
+          "compareAtPrice": null,
+          "isFeatured": false,
+          "image": "/images/demo/papatya-demeti.svg",
+          "careInstructions": "Sapların ucunu verev kesip temiz vazoya koyun. Suyu iki günde bir değiştirin ve çiçekleri doğrudan güneşten, kalorifer ve klimadan uzak tutun.",
+          "occasionTags": [
+            "Geçmiş olsun",
+            "Doğum günü"
+          ],
+          "flowerTypeTags": [
+            "Papatya"
+          ],
+          "variants": [
+            {
+              "size": "SMALL",
+              "label": "Küçük demet",
+              "price": 490,
+              "stock": 25
+            },
+            {
+              "size": "LARGE",
+              "label": "Büyük demet",
+              "price": 740,
+              "stock": 12
+            }
+          ]
+        },
+        {
+          "name": "Ayçiçeği Buketi",
+          "slug": "aycicegi-buketi",
+          "description": "İri başlı ayçiçekleri ve okaliptüs. Uzaktan bile neşesi belli olur.",
+          "basePrice": 790,
+          "compareAtPrice": null,
+          "isFeatured": false,
+          "image": "/images/demo/aycicegi-buketi.svg",
+          "careInstructions": "Sapların ucunu verev kesip temiz vazoya koyun. Suyu iki günde bir değiştirin ve çiçekleri doğrudan güneşten, kalorifer ve klimadan uzak tutun.",
+          "occasionTags": [
+            "Yeni iş ve tebrik",
+            "Geçmiş olsun"
+          ],
+          "flowerTypeTags": [
+            "Ayçiçeği"
+          ],
+          "variants": [
+            {
+              "size": "MEDIUM",
+              "label": "7 dal",
+              "price": 790,
+              "stock": 16
+            },
+            {
+              "size": "LARGE",
+              "label": "12 dal",
+              "price": 1190,
+              "stock": 9
+            }
+          ]
+        },
+        {
+          "name": "Lavanta Demeti",
+          "slug": "lavanta-demeti",
+          "description": "Taze lavanta ve okaliptüs. Kuruyunca da kokusunu ve rengini uzun süre korur.",
+          "basePrice": 560,
+          "compareAtPrice": null,
+          "isFeatured": false,
+          "image": "/images/demo/lavanta-demeti.svg",
+          "careInstructions": "Sapların ucunu verev kesip temiz vazoya koyun. Suyu iki günde bir değiştirin ve çiçekleri doğrudan güneşten, kalorifer ve klimadan uzak tutun.",
+          "occasionTags": [
+            "Geçmiş olsun"
+          ],
+          "flowerTypeTags": [
+            "Lavanta"
+          ],
+          "variants": [
+            {
+              "size": "MEDIUM",
+              "label": "Standart",
+              "price": 560,
+              "stock": 0
+            }
+          ]
         }
       ]
+    },
+    {
+      "name": "Güller",
+      "slug": "guller",
+      "image": "/images/demo/kirmizi-gul-buketi.svg",
+      "products": [
+        {
+          "name": "Kırmızı Gül Buketi",
+          "slug": "kirmizi-gul-buketi",
+          "description": "Uzun saplı, kadife yapraklı kırmızı güller. Beyaz kâğıt ve bordo kurdeleyle hazırlanır.",
+          "basePrice": 950,
+          "compareAtPrice": null,
+          "isFeatured": true,
+          "image": "/images/demo/kirmizi-gul-buketi.svg",
+          "careInstructions": "Sapların ucunu verev kesip temiz vazoya koyun. Suyu iki günde bir değiştirin ve çiçekleri doğrudan güneşten, kalorifer ve klimadan uzak tutun.",
+          "occasionTags": [
+            "Yıl dönümü"
+          ],
+          "flowerTypeTags": [
+            "Gül"
+          ],
+          "variants": [
+            {
+              "size": "SMALL",
+              "label": "11 gül",
+              "price": 950,
+              "stock": 24
+            },
+            {
+              "size": "MEDIUM",
+              "label": "25 gül",
+              "price": 1790,
+              "stock": 12
+            },
+            {
+              "size": "CUSTOM",
+              "label": "51 gül",
+              "price": 3290,
+              "stock": 4
+            }
+          ]
+        },
+        {
+          "name": "Pembe Gül Buketi",
+          "slug": "pembe-gul-buketi",
+          "description": "Açık pembe ve pudra güller, aralarında okaliptüs.",
+          "basePrice": 920,
+          "compareAtPrice": 1090,
+          "isFeatured": false,
+          "image": "/images/demo/pembe-gul-buketi.svg",
+          "careInstructions": "Sapların ucunu verev kesip temiz vazoya koyun. Suyu iki günde bir değiştirin ve çiçekleri doğrudan güneşten, kalorifer ve klimadan uzak tutun.",
+          "occasionTags": [
+            "Doğum günü",
+            "Yıl dönümü",
+            "Yeni bebek"
+          ],
+          "flowerTypeTags": [
+            "Gül"
+          ],
+          "variants": [
+            {
+              "size": "SMALL",
+              "label": "11 gül",
+              "price": 920,
+              "stock": 15
+            },
+            {
+              "size": "MEDIUM",
+              "label": "21 gül",
+              "price": 1540,
+              "stock": 9
+            }
+          ]
+        },
+        {
+          "name": "Kutuda Beyaz Gül",
+          "slug": "beyaz-gul-kutusu",
+          "description": "Koyu yeşil silindir kutuda beyaz güller. Çiçek süngeri su tuttuğu için vazo gerekmez.",
+          "basePrice": 1290,
+          "compareAtPrice": null,
+          "isFeatured": true,
+          "image": "/images/demo/beyaz-gul-kutusu.svg",
+          "careInstructions": "Sapların ucunu verev kesip temiz vazoya koyun. Suyu iki günde bir değiştirin ve çiçekleri doğrudan güneşten, kalorifer ve klimadan uzak tutun.",
+          "occasionTags": [
+            "Yıl dönümü",
+            "Yeni iş ve tebrik"
+          ],
+          "flowerTypeTags": [
+            "Gül"
+          ],
+          "variants": [
+            {
+              "size": "MEDIUM",
+              "label": "Orta kutu",
+              "price": 1290,
+              "stock": 8
+            },
+            {
+              "size": "LARGE",
+              "label": "Büyük kutu",
+              "price": 1890,
+              "stock": 5
+            }
+          ]
+        },
+        {
+          "name": "Kutuda Kırmızı Gül",
+          "slug": "kirmizi-gul-kutusu",
+          "description": "Krem rengi silindir kutuda sık dizilmiş kırmızı güller.",
+          "basePrice": 1290,
+          "compareAtPrice": null,
+          "isFeatured": false,
+          "image": "/images/demo/kirmizi-gul-kutusu.svg",
+          "careInstructions": "Sapların ucunu verev kesip temiz vazoya koyun. Suyu iki günde bir değiştirin ve çiçekleri doğrudan güneşten, kalorifer ve klimadan uzak tutun.",
+          "occasionTags": [
+            "Yıl dönümü"
+          ],
+          "flowerTypeTags": [
+            "Gül"
+          ],
+          "variants": [
+            {
+              "size": "MEDIUM",
+              "label": "Orta kutu",
+              "price": 1290,
+              "stock": 7
+            },
+            {
+              "size": "LARGE",
+              "label": "Büyük kutu",
+              "price": 1890,
+              "stock": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Orkideler",
+      "slug": "orkideler",
+      "image": "/images/demo/beyaz-orkide.svg",
+      "products": [
+        {
+          "name": "Çift Dallı Beyaz Orkide",
+          "slug": "beyaz-orkide",
+          "description": "Seramik saksıda çift dallı beyaz falenopsis. Uygun ışıkta haftalarca çiçekli kalır.",
+          "basePrice": 1150,
+          "compareAtPrice": null,
+          "isFeatured": true,
+          "image": "/images/demo/beyaz-orkide.svg",
+          "careInstructions": "Aydınlık ama doğrudan güneş almayan bir yere koyun. Toprağın üstü kurudukça az su verin, saksı altlığında su bırakmayın.",
+          "occasionTags": [
+            "Yeni iş ve tebrik",
+            "Yıl dönümü"
+          ],
+          "flowerTypeTags": [
+            "Orkide"
+          ],
+          "variants": [
+            {
+              "size": "MEDIUM",
+              "label": "Seramik saksıda",
+              "price": 1150,
+              "stock": 14
+            }
+          ]
+        },
+        {
+          "name": "Çift Dallı Mor Orkide",
+          "slug": "mor-orkide",
+          "description": "Koyu saksıda çift dallı mor falenopsis.",
+          "basePrice": 1150,
+          "compareAtPrice": null,
+          "isFeatured": false,
+          "image": "/images/demo/mor-orkide.svg",
+          "careInstructions": "Aydınlık ama doğrudan güneş almayan bir yere koyun. Toprağın üstü kurudukça az su verin, saksı altlığında su bırakmayın.",
+          "occasionTags": [
+            "Yeni iş ve tebrik",
+            "Doğum günü"
+          ],
+          "flowerTypeTags": [
+            "Orkide"
+          ],
+          "variants": [
+            {
+              "size": "MEDIUM",
+              "label": "Seramik saksıda",
+              "price": 1150,
+              "stock": 10
+            }
+          ]
+        },
+        {
+          "name": "Tek Dallı Pembe Orkide",
+          "slug": "tek-dal-orkide",
+          "description": "Çalışma masasına sığan tek dallı pembe orkide.",
+          "basePrice": 690,
+          "compareAtPrice": 790,
+          "isFeatured": false,
+          "image": "/images/demo/tek-dal-orkide.svg",
+          "careInstructions": "Aydınlık ama doğrudan güneş almayan bir yere koyun. Toprağın üstü kurudukça az su verin, saksı altlığında su bırakmayın.",
+          "occasionTags": [
+            "Geçmiş olsun",
+            "Doğum günü"
+          ],
+          "flowerTypeTags": [
+            "Orkide"
+          ],
+          "variants": [
+            {
+              "size": "SMALL",
+              "label": "Mavi saksıda",
+              "price": 690,
+              "stock": 16
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Saksı çiçekleri",
+      "slug": "saksi-cicekleri",
+      "image": "/images/demo/antoryum.svg",
+      "products": [
+        {
+          "name": "Sukulent Bahçesi",
+          "slug": "sukulent-bahcesi",
+          "description": "Terakota kapta beş farklı sukulent. Ayda iki kez sulamak yeter.",
+          "basePrice": 640,
+          "compareAtPrice": null,
+          "isFeatured": false,
+          "image": "/images/demo/sukulent-bahcesi.svg",
+          "careInstructions": "Aydınlık ama doğrudan güneş almayan bir yere koyun. Toprağın üstü kurudukça az su verin, saksı altlığında su bırakmayın.",
+          "occasionTags": [
+            "Yeni iş ve tebrik"
+          ],
+          "flowerTypeTags": [
+            "Sukulent"
+          ],
+          "variants": [
+            {
+              "size": "MEDIUM",
+              "label": "Terakota kapta",
+              "price": 640,
+              "stock": 20
+            }
+          ]
+        },
+        {
+          "name": "Kırmızı Antoryum",
+          "slug": "antoryum",
+          "description": "Parlak kırmızı çiçekleri yıl boyu açan bir iç mekân bitkisi.",
+          "basePrice": 780,
+          "compareAtPrice": null,
+          "isFeatured": false,
+          "image": "/images/demo/antoryum.svg",
+          "careInstructions": "Aydınlık ama doğrudan güneş almayan bir yere koyun. Toprağın üstü kurudukça az su verin, saksı altlığında su bırakmayın.",
+          "occasionTags": [
+            "Yeni iş ve tebrik",
+            "Yeni bebek"
+          ],
+          "flowerTypeTags": [
+            "Antoryum"
+          ],
+          "variants": [
+            {
+              "size": "MEDIUM",
+              "label": "Orta boy",
+              "price": 780,
+              "stock": 11
+            }
+          ]
+        },
+        {
+          "name": "Barış Çiçeği",
+          "slug": "baris-cicegi",
+          "description": "Az ışıkta da yaşayan, susayınca yapraklarını sarkıtarak haber veren beyaz spatifilyum.",
+          "basePrice": 620,
+          "compareAtPrice": null,
+          "isFeatured": false,
+          "image": "/images/demo/baris-cicegi.svg",
+          "careInstructions": "Aydınlık ama doğrudan güneş almayan bir yere koyun. Toprağın üstü kurudukça az su verin, saksı altlığında su bırakmayın.",
+          "occasionTags": [
+            "Geçmiş olsun",
+            "Yeni iş ve tebrik"
+          ],
+          "flowerTypeTags": [
+            "Spatifilyum"
+          ],
+          "variants": [
+            {
+              "size": "MEDIUM",
+              "label": "Orta boy",
+              "price": 620,
+              "stock": 13
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "occasions": [
+    {
+      "name": "Doğum günü",
+      "slug": "dogum-gunu",
+      "image": "/images/demo/lale-buketi.svg"
+    },
+    {
+      "name": "Yıl dönümü",
+      "slug": "yil-donumu",
+      "image": "/images/demo/kirmizi-gul-buketi.svg"
+    },
+    {
+      "name": "Geçmiş olsun",
+      "slug": "gecmis-olsun",
+      "image": "/images/demo/papatya-demeti.svg"
+    },
+    {
+      "name": "Yeni iş ve tebrik",
+      "slug": "yeni-is-tebrik",
+      "image": "/images/demo/aycicegi-buketi.svg"
+    },
+    {
+      "name": "Yeni bebek",
+      "slug": "yeni-bebek",
+      "image": "/images/demo/pembe-gul-buketi.svg"
+    }
+  ],
+  "addons": [
+    {
+      "id": "sample-addon-vase",
+      "name": "Cam vazo",
+      "price": 220,
+      "image": "/images/demo/ek-vazo.svg",
+      "description": "25 cm, elde üflenmiş görünümlü"
+    },
+    {
+      "id": "sample-addon-chocolate",
+      "name": "Çikolata kutusu",
+      "price": 280,
+      "image": "/images/demo/ek-cikolata.svg",
+      "description": "12 parça"
+    },
+    {
+      "id": "sample-addon-bear",
+      "name": "Peluş ayıcık",
+      "price": 320,
+      "image": "/images/demo/ek-ayicik.svg",
+      "description": "30 cm"
+    },
+    {
+      "id": "sample-addon-balloon",
+      "name": "Üçlü balon",
+      "price": 150,
+      "image": "/images/demo/ek-balon.svg",
+      "description": "Helyumlu"
+    }
+  ],
+  "banners": [
+    {
+      "id": "sample-banner-roses",
+      "title": "Güllerde kutu ve buket seçenekleri",
+      "subtitle": "11 gülden 51 güle, buket ya da kutu içinde",
+      "desktopImage": "/images/demo/kampanya-gul.svg",
+      "buttonText": "Gülleri gör",
+      "buttonUrl": "/kategori/guller",
+      "order": 0
+    },
+    {
+      "id": "sample-banner-orchids",
+      "title": "Haftalarca çiçekli kalan orkideler",
+      "subtitle": "Seramik saksısıyla, bakım notuyla birlikte",
+      "desktopImage": "/images/demo/kampanya-orkide.svg",
+      "buttonText": "Orkideleri gör",
+      "buttonUrl": "/kategori/orkideler",
+      "order": 1
+    }
+  ],
+  "giftNotes": [
+    {
+      "id": "sample-note-0",
+      "category": "Doğum günü",
+      "title": "Nice yıllara",
+      "message": "Yeni yaşın sana en çok istediğin şeyleri getirsin. İyi ki doğdun!",
+      "order": 0
+    },
+    {
+      "id": "sample-note-1",
+      "category": "Doğum günü",
+      "title": "Kısa ve içten",
+      "message": "İyi ki varsın, iyi ki doğdun.",
+      "order": 1
+    },
+    {
+      "id": "sample-note-2",
+      "category": "Yıl dönümü",
+      "title": "Birlikte",
+      "message": "Seninle geçen her yıl bir öncekinden güzel. Yıl dönümümüz kutlu olsun.",
+      "order": 2
+    },
+    {
+      "id": "sample-note-3",
+      "category": "Yıl dönümü",
+      "title": "Bir ömür",
+      "message": "Bugün, seninle başlayan her şeye teşekkür günü.",
+      "order": 3
+    },
+    {
+      "id": "sample-note-4",
+      "category": "Geçmiş olsun",
+      "title": "Çabuk iyileş",
+      "message": "Bir an önce toparlan, seni özledik. Geçmiş olsun.",
+      "order": 4
+    },
+    {
+      "id": "sample-note-5",
+      "category": "Yeni iş ve tebrik",
+      "title": "Hayırlı olsun",
+      "message": "Yeni işinde yolun açık olsun. Seninle gurur duyuyoruz.",
+      "order": 5
+    },
+    {
+      "id": "sample-note-6",
+      "category": "Yeni bebek",
+      "title": "Hoş geldin bebek",
+      "message": "Aramıza hoş geldin minik! Ailece sağlıkla büyüyün.",
+      "order": 6
+    },
+    {
+      "id": "sample-note-7",
+      "category": "Özür",
+      "title": "Özür dilerim",
+      "message": "Seni kırdığım için üzgünüm. Konuşalım mı?",
+      "order": 7
+    },
+    {
+      "id": "sample-note-8",
+      "category": "İçimden geldi",
+      "title": "Sebepsiz",
+      "message": "Özel bir gün değil. Sadece aklıma geldin.",
+      "order": 8
+    }
+  ],
+  "blogPosts": [
+    {
+      "title": "Kesme çiçekler vazoda nasıl daha uzun yaşar?",
+      "slug": "kesme-cicek-bakimi",
+      "coverImage": "/images/demo/mevsim-buketi.svg",
+      "content": "<p>Bir buketin ömrünü en çok ilk yarım saat belirler. Çiçekler suya ne kadar çabuk kavuşursa o kadar iyi.</p><h2>Vazoya koymadan önce</h2><ul><li>Vazoyu deterjanla yıkayın. Eski sudan kalan bakteri sapları tıkar.</li><li>Sapların ucunu 2 cm kadar verev kesin.</li><li>Suyun içinde kalacak yaprakları ayıklayın.</li></ul><h2>Sonraki günler</h2><p>Suyu iki günde bir değiştirin ve her seferinde sapları biraz kısaltın. Çiçekleri meyve kasesinden uzak tutun; olgunlaşan meyvenin yaydığı etilen gazı çiçeği hızla soldurur.</p>"
+    },
+    {
+      "title": "Orkidem çiçeğini döktü, şimdi ne yapmalı?",
+      "slug": "orkide-yeniden-ciceklendirme",
+      "coverImage": "/images/demo/beyaz-orkide.svg",
+      "content": "<p>Çiçeğini döken orkide ölmüş değildir, dinlenmeye geçmiştir. Birkaç ay sonra yeniden çiçek açabilir.</p><h2>Dalı kesin</h2><p>Dal hâlâ yeşilse alttan ikinci boğumun biraz üstünden kesin. Kuruduysa dipten alın.</p><h2>Işık ve su</h2><p>Doğrudan güneş almayan aydınlık bir pencere önü idealdir. Haftada bir, kökler gümüş rengine döndüğünde sulayın ve fazla suyun süzülmesini bekleyin.</p>"
+    },
+    {
+      "title": "Çiçek kartına ne yazılır?",
+      "slug": "cicek-kartina-ne-yazilir",
+      "coverImage": "/images/demo/pembe-gul-buketi.svg",
+      "content": "<p>İyi bir kart notu uzun olmak zorunda değil. Karşınızdakine özel tek bir ayrıntı, hazır bir cümleden daha çok akılda kalır.</p><h2>Üç küçük öneri</h2><ul><li>Adıyla başlayın.</li><li>Birlikte yaşadığınız bir anı anın.</li><li>Kim olduğunuzu yazmayı unutmayın; alıcı en çok bunu merak eder.</li></ul>"
     }
   ]
 }

@@ -1,16 +1,14 @@
 "use server";
 
 import { z } from "zod";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
+import { notifyStockAlerts } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-
-async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    throw new Error("Yetkisiz erişim");
-  }
-}
+import { imageUrlSchema, slugSchema } from "@/lib/validation";
+import { actionError } from "@/lib/action-error";
+import { requirePermission } from "@/lib/authz";
+import { logAdminAction } from "@/lib/audit";
 
 const variantSchema = z.object({
   id: z.string().optional(),
@@ -24,7 +22,7 @@ const variantSchema = z.object({
 const productSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(2).max(160),
-  slug: z.string().min(2).max(160),
+  slug: slugSchema,
   description: z.string().min(10),
   categoryId: z.string().min(1),
   basePrice: z.number().positive().optional(),
@@ -36,7 +34,7 @@ const productSchema = z.object({
   isFeatured: z.boolean(),
   showOnHomepage: z.boolean().default(false),
   homepageOrder: z.number().int().default(0),
-  images: z.array(z.string()),
+  images: z.array(imageUrlSchema),
   variants: z.array(variantSchema).min(1),
   addonIds: z.array(z.string()).optional(),
 });
@@ -45,7 +43,7 @@ export type ProductFormInput = z.infer<typeof productSchema>;
 
 export async function upsertProduct(input: ProductFormInput) {
   try {
-    await requireAdmin();
+    const actor = await requirePermission(input.id ? "products.edit" : "products.create");
     const parsed = productSchema.safeParse(input);
     
     if (!parsed.success) {
@@ -118,7 +116,7 @@ export async function upsertProduct(input: ProductFormInput) {
       for (const variant of data.variants) {
         if (variant.id) {
           await tx.productVariant.update({
-            where: { id: variant.id },
+            where: { id: variant.id, productId: data.id },
             data: {
               size: variant.size,
               label: variant.label,
@@ -142,8 +140,10 @@ export async function upsertProduct(input: ProductFormInput) {
       }
     });
 
+    after(() => notifyStockAlerts());
     revalidatePath("/admin/urunler");
     revalidatePath(`/admin/urunler/${data.id}`);
+    await logAdminAction(actor, "UPSERT_PRODUCT", "Product", input.id, { name: input.name });
     return { success: true, id: data.id };
   }
 
@@ -181,22 +181,39 @@ export async function upsertProduct(input: ProductFormInput) {
   });
 
     revalidatePath("/admin/urunler");
+    await logAdminAction(actor, "UPSERT_PRODUCT", "Product", input.id, { name: input.name });
     return { success: true, id: created.id };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Bilinmeyen bir hata oluştu" };
+  } catch (error) {
+    return { success: false, error: actionError(error) };
   }
 }
 
 export async function deleteProduct(productId: string) {
-  await requireAdmin();
-  try {
-    await prisma.product.delete({ where: { id: productId } });
-  } catch {
+  const actor = await requirePermission("products.delete");
+  // Satılmış ürün silinirse raporlar ve yorumlar kaybolur
+  if (await prisma.orderItem.count({ where: { productId } })) {
     return {
       success: false,
-      error: "Bu ürüne ait sipariş kayıtları olduğu için silinemiyor. Bunun yerine pasife alabilirsiniz.",
+      error: "Bu ürünün siparişleri olduğu için silinemez. Satıştan kaldırmak için pasife alın.",
     };
   }
+  await prisma.product.delete({ where: { id: productId } });
   revalidatePath("/admin/urunler");
+  await logAdminAction(actor, "DELETE_PRODUCT", "Product", productId);
+  return { success: true };
+}
+
+/** Stoğa ekler ya da eksiltir. Göreli değişiklik, aynı anda gelen siparişin düştüğü stoğu ezmez. */
+export async function addVariantStock(variantId: string, amount: number): Promise<{ success: boolean; error?: string }> {
+  const actor = await requirePermission("products.edit");
+  if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 100_000) return { success: false, error: "Tam sayı yazın." };
+  const { count } = await prisma.productVariant.updateMany({
+    where: { id: variantId, ...(amount < 0 ? { stock: { gte: -amount } } : {}) },
+    data: { stock: { increment: amount } },
+  });
+  if (count === 0) return { success: false, error: "Stok sıfırın altına inemez." };
+  if (amount > 0) after(() => notifyStockAlerts());
+  await logAdminAction(actor, "UPDATE_STOCK", "Product", variantId, { amount });
+  revalidatePath("/admin/stok");
   return { success: true };
 }

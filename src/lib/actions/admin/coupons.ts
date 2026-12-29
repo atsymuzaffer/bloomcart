@@ -3,14 +3,9 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-
-async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    throw new Error("Yetkisiz erişim");
-  }
-}
+import { addDays, storeDayStart } from "@/lib/commerce/dates";
+import { requirePermission } from "@/lib/authz";
+import { logAdminAction } from "@/lib/audit";
 
 const couponSchema = z.object({
   id: z.string().optional(),
@@ -24,6 +19,7 @@ const couponSchema = z.object({
   startsAt: z.string().optional().nullable(),
   endsAt: z.string().optional().nullable(),
   usageLimit: z.number().int().positive().optional().nullable(),
+  perUserLimit: z.number().int().positive().optional().nullable(),
   isActive: z.boolean(),
   scope: z.enum(["ALL", "CATEGORY", "PRODUCT"]).default("ALL"),
   categoryIds: z.array(z.string()).default([]),
@@ -40,12 +36,24 @@ const couponSchema = z.object({
 export type CouponInput = z.infer<typeof couponSchema>;
 
 export async function upsertCoupon(input: CouponInput) {
-  await requireAdmin();
-  const data = couponSchema.parse(input);
+  const actor = await requirePermission(input.id ? "coupons.edit" : "coupons.create");
+  const parsed = couponSchema.safeParse(input);
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
+  const data = parsed.data;
+  if (data.type === "PERCENT" && data.value > 100) {
+    return { success: false, error: "Yüzde indirim 100'den büyük olamaz." };
+  }
 
   const formattedCode = data.code.toUpperCase().trim();
-  const startsAtDate = data.startsAt ? new Date(data.startsAt) : null;
-  const endsAtDate = data.endsAt ? new Date(data.endsAt) : null;
+  // Tarihler İstanbul saatine göre; bitiş günü gün sonuna kadar geçerlidir
+  const startsAtDate = data.startsAt ? storeDayStart(data.startsAt.slice(0, 10)) : null;
+  const endsAtDate = data.endsAt
+    ? new Date(storeDayStart(addDays(data.endsAt.slice(0, 10), 1)).getTime() - 1000)
+    : null;
+  const duplicate = await prisma.coupon.findUnique({ where: { code: formattedCode } });
+  if (duplicate && duplicate.id !== data.id) {
+    return { success: false, error: "Bu kod başka bir kuponda kullanılıyor." };
+  }
 
   let couponId = data.id;
 
@@ -63,6 +71,7 @@ export async function upsertCoupon(input: CouponInput) {
         startsAt: startsAtDate,
         endsAt: endsAtDate,
         usageLimit: data.usageLimit ?? null,
+        perUserLimit: data.perUserLimit ?? null,
         isActive: data.isActive,
         scope: data.scope,
         categoryIds: data.categoryIds,
@@ -83,6 +92,7 @@ export async function upsertCoupon(input: CouponInput) {
         startsAt: startsAtDate,
         endsAt: endsAtDate,
         usageLimit: data.usageLimit ?? null,
+        perUserLimit: data.perUserLimit ?? null,
         isActive: data.isActive,
         scope: data.scope,
         categoryIds: data.categoryIds,
@@ -132,33 +142,24 @@ export async function upsertCoupon(input: CouponInput) {
       targetUsers = allUsers.filter((u) => !activeUserIds.has(u.id));
     }
 
-    for (const u of targetUsers) {
-      await prisma.userCoupon.upsert({
-        where: {
-          userId_couponId: {
-            userId: u.id,
-            couponId: couponId,
-          },
-        },
-        update: {},
-        create: {
-          userId: u.id,
-          couponId: couponId,
-        },
-      });
-    }
-    assignedCount = targetUsers.length;
+    const { count } = await prisma.userCoupon.createMany({
+      data: targetUsers.map((user) => ({ userId: user.id, couponId: couponId! })),
+      skipDuplicates: true,
+    });
+    assignedCount = count;
   }
 
   revalidatePath("/admin/kuponlar");
   revalidatePath("/hesabim/kuponlar");
+  await logAdminAction(actor, "UPSERT_COUPON", "Coupon", input.id, { code: input.code });
   return { success: true, assignedCount };
 }
 
 export async function deleteCoupon(id: string) {
-  await requireAdmin();
+  const actor = await requirePermission("coupons.delete");
   await prisma.coupon.delete({ where: { id } });
   revalidatePath("/admin/kuponlar");
   revalidatePath("/hesabim/kuponlar");
+  await logAdminAction(actor, "DELETE_COUPON", "Coupon", id);
   return { success: true };
 }

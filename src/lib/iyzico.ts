@@ -21,7 +21,7 @@ export async function getIyzicoConfig() {
       secretKey,
       uri,
     };
-  } catch (error) {
+  } catch {
     const isConfigured = Boolean(process.env.IYZICO_API_KEY && process.env.IYZICO_SECRET_KEY);
     return {
       isConfigured,
@@ -84,3 +84,26 @@ export async function retrieveCheckoutForm(
   });
 }
 
+
+/** Tahsil edilen tutarın tamamını iyzico üzerinden iade eder. */
+export async function refundIyzicoPayment(data: {
+  paymentId: string;
+  price: number;
+  conversationId: string;
+  ip: string;
+}): Promise<{ success: boolean; error?: string; raw: object }> {
+  const client = (await getIyzicoClient()) as unknown as {
+    refundV2: {
+      create: (
+        request: object,
+        callback: (error: Error | null, result: { status?: string; errorMessage?: string }) => void
+      ) => void;
+    };
+  };
+  return new Promise((resolve, reject) => {
+    client.refundV2.create({ locale: "tr", currency: "TRY", ...data }, (error, result) => {
+      if (error) return reject(error);
+      resolve({ success: result.status === "success", error: result.errorMessage, raw: result });
+    });
+  });
+}

@@ -2,9 +2,8 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import type { DiscountType, ProductSize } from "../src/generated/prisma/enums";
 import data from "../prisma/demo-data.json";
-
-const placeholder = "/images/placeholder.svg";
 
 async function seed() {
   const url = process.env.DATABASE_URL;
@@ -19,48 +18,78 @@ async function seed() {
 
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
   try {
+    // Tekrar çalıştırmak panelde yapılan değişiklikleri ezmez: update alanları boştur.
     await prisma.siteSettings.upsert({
       where: { id: "default" },
       create: { id: "default", ...data.siteSettings },
       update: {},
     });
-
-    await prisma.deliveryZone.upsert({
-      where: { id: "sample-delivery-zone" },
-      create: { id: "sample-delivery-zone", ...data.deliveryZone },
-      update: {},
-    });
-    await prisma.deliverySlot.upsert({
-      where: { id: "sample-delivery-slot" },
-      create: { id: "sample-delivery-slot", ...data.deliverySlot },
-      update: {},
-    });
-
-    for (const { name, slug, products } of data.categories) {
-      const category = await prisma.category.upsert({
-        where: { slug },
-        create: {
-          name, slug, image: placeholder, bannerImage: placeholder,
-          showOnHomepage: true, showInMainNav: true,
-        },
+    for (const zone of data.deliveryZones) {
+      await prisma.deliveryZone.upsert({ where: { id: zone.id }, create: zone, update: {} });
+    }
+    for (const slot of data.deliverySlots) {
+      await prisma.deliverySlot.upsert({ where: { id: slot.id }, create: slot, update: {} });
+    }
+    for (const coupon of data.coupons) {
+      await prisma.coupon.upsert({
+        where: { code: coupon.code },
+        create: { ...coupon, type: coupon.type as DiscountType },
         update: {},
       });
-      for (const product of products) {
+    }
+
+    let homepageOrder = 0;
+    for (const [order, { products, ...category }] of data.categories.entries()) {
+      const { id: categoryId } = await prisma.category.upsert({
+        where: { slug: category.slug },
+        create: { ...category, order, homepageOrder: order, showOnHomepage: true, showInMainNav: true },
+        update: {},
+      });
+      for (const { image, variants, ...product } of products) {
         await prisma.product.upsert({
           where: { slug: product.slug },
           create: {
             ...product,
-            categoryId: category.id,
+            categoryId,
             showOnHomepage: true,
-            isFeatured: true,
-            occasionTags: [],
-            flowerTypeTags: [],
-            images: { create: { url: placeholder, alt: product.name } },
-            variants: { create: { price: product.basePrice, stock: 20 } },
+            homepageOrder: homepageOrder++,
+            images: { create: { url: image, alt: product.name } },
+            variants: { create: variants.map((variant) => ({ ...variant, size: variant.size as ProductSize })) },
           },
           update: {},
         });
       }
+    }
+
+    // Gönderim amacı kategorileri ürünleri occasionTags üzerinden listeler
+    const occasions = await prisma.category.upsert({
+      where: { slug: "gonderim-amaci" },
+      create: { name: "Gönderim amacı", slug: "gonderim-amaci", order: 99 },
+      update: {},
+    });
+    for (const [order, occasion] of data.occasions.entries()) {
+      await prisma.category.upsert({
+        where: { slug: occasion.slug },
+        create: { ...occasion, order, parentId: occasions.id },
+        update: {},
+      });
+    }
+
+    for (const addon of data.addons) {
+      await prisma.addon.upsert({ where: { id: addon.id }, create: addon, update: {} });
+    }
+    for (const banner of data.banners) {
+      await prisma.banner.upsert({ where: { id: banner.id }, create: banner, update: {} });
+    }
+    for (const note of data.giftNotes) {
+      await prisma.giftNoteTemplate.upsert({ where: { id: note.id }, create: note, update: {} });
+    }
+    for (const post of data.blogPosts) {
+      await prisma.blogPost.upsert({
+        where: { slug: post.slug },
+        create: { ...post, isPublished: true, publishedAt: new Date() },
+        update: {},
+      });
     }
 
     if (!email || !password) {
@@ -86,7 +115,8 @@ async function seed() {
   }
 }
 
-seed().catch(() => {
+seed().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
   console.error("Seed failed. Check the database connection, schema, and admin bootstrap settings.");
   process.exitCode = 1;
 });

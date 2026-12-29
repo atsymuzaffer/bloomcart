@@ -2,17 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-
-async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "STAFF")) {
-    throw new Error("Yetkisiz işlem.");
-  }
-}
+import { requirePermission } from "@/lib/authz";
+import { logAdminAction } from "@/lib/audit";
 
 export async function createNavigationItem(data: { label: string; href: string; menuLocation: string }) {
-  await requireAdmin();
+  const actor = await requirePermission("menus.edit");
 
   const maxOrder = await prisma.navigationItem.findFirst({
     where: { menuLocation: data.menuLocation },
@@ -32,11 +26,12 @@ export async function createNavigationItem(data: { label: string; href: string; 
 
   revalidatePath("/", "layout");
   revalidatePath("/admin/gorunum/menuler");
+  await logAdminAction(actor, "CREATE_NAVIGATION_ITEM", "NavigationItem", null);
   return { success: true };
 }
 
 export async function updateNavigationOrder(location: string, orderedIds: string[]) {
-  await requireAdmin();
+  const actor = await requirePermission("menus.edit");
 
   const promises = orderedIds.map((id, index) =>
     prisma.navigationItem.update({
@@ -49,11 +44,12 @@ export async function updateNavigationOrder(location: string, orderedIds: string
 
   revalidatePath("/", "layout");
   revalidatePath("/admin/gorunum/menuler");
+  await logAdminAction(actor, "UPDATE_NAVIGATION_ORDER", "NavigationItem", null);
   return { success: true };
 }
 
 export async function updateNavigationItem(data: { id: string; label: string; href: string }) {
-  await requireAdmin();
+  const actor = await requirePermission("menus.edit");
 
   await prisma.navigationItem.update({
     where: { id: data.id },
@@ -65,11 +61,12 @@ export async function updateNavigationItem(data: { id: string; label: string; hr
 
   revalidatePath("/", "layout");
   revalidatePath("/admin/gorunum/menuler");
+  await logAdminAction(actor, "UPDATE_NAVIGATION_ITEM", "NavigationItem", data.id);
   return { success: true };
 }
 
 export async function toggleNavigationItemActive(id: string, isActive: boolean) {
-  await requireAdmin();
+  const actor = await requirePermission("menus.edit");
 
   await prisma.navigationItem.update({
     where: { id },
@@ -78,16 +75,18 @@ export async function toggleNavigationItemActive(id: string, isActive: boolean) 
 
   revalidatePath("/", "layout");
   revalidatePath("/admin/gorunum/menuler");
+  await logAdminAction(actor, "TOGGLE_NAVIGATION_ITEM_ACTIVE", "NavigationItem", id);
   return { success: true };
 }
 
 export async function deleteNavigationItem(id: string) {
-  await requireAdmin();
+  const actor = await requirePermission("menus.edit");
 
   await prisma.navigationItem.delete({ where: { id } });
 
   revalidatePath("/", "layout");
   revalidatePath("/admin/gorunum/menuler");
+  await logAdminAction(actor, "DELETE_NAVIGATION_ITEM", "NavigationItem", id);
   return { success: true };
 }
 

@@ -2,16 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-
-async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "STAFF")) {
-    throw new Error("Yetkisiz işlem.");
-  }
-}
+import { requirePermission } from "@/lib/authz";
+import { logAdminAction } from "@/lib/audit";
 
 export async function getAddons() {
+  await requirePermission(["addons.view", "products.view"]);
   return await prisma.addon.findMany({
     include: {
       categories: {
@@ -44,7 +39,10 @@ export async function upsertAddon(data: {
   categoryIds?: string[];
   productIds?: string[];
 }) {
-  await requireAdmin();
+  const actor = await requirePermission(data.id ? "addons.edit" : "addons.create");
+
+  if (data.name.trim().length < 2) return { success: false, error: "Ekstra adını yazın." };
+  if (!Number.isFinite(data.price) || data.price <= 0) return { success: false, error: "Fiyat sıfırdan büyük olmalı." };
 
   const targetType = data.targetType || "ALL";
   const categoryIds = data.categoryIds || [];
@@ -104,13 +102,15 @@ export async function upsertAddon(data: {
 
   revalidatePath("/admin/ekstralar");
   revalidatePath("/urun/[slug]", "page");
+  await logAdminAction(actor, "UPSERT_ADDON", "Addon", addonId, { name: data.name });
   return { success: true };
 }
 
 export async function deleteAddon(id: string) {
-  await requireAdmin();
+  const actor = await requirePermission("addons.delete");
   await prisma.addon.delete({ where: { id } });
   revalidatePath("/admin/ekstralar");
   revalidatePath("/urun/[slug]", "page");
+  await logAdminAction(actor, "DELETE_ADDON", "Addon", id);
   return { success: true };
 }

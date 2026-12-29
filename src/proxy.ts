@@ -24,7 +24,7 @@ export default auth((req) => {
     }
   }
 
-  if (pathname.startsWith("/hesabim") || pathname.startsWith("/favoriler")) {
+  if (pathname.startsWith("/hesabim")) {
     if (!session?.user) {
       const loginUrl = new URL("/giris", req.nextUrl.origin);
       loginUrl.searchParams.set("callbackUrl", pathname);
@@ -37,5 +37,5 @@ export default auth((req) => {
 
 
 export const config = {
-  matcher: ["/admin/:path*", "/hesabim/:path*", "/favoriler/:path*"],
+  matcher: ["/admin/:path*", "/hesabim/:path*"],
 };

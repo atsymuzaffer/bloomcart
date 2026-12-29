@@ -3,26 +3,22 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-
-async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    throw new Error("Yetkisiz erişim");
-  }
-}
+import { imageUrlSchema, slugSchema } from "@/lib/validation";
+import { actionError } from "@/lib/action-error";
+import { requirePermission } from "@/lib/authz";
+import { logAdminAction } from "@/lib/audit";
 
 const categorySchema = z.object({
   id: z.string().optional(),
   name: z.string().min(2).max(80),
-  slug: z.string().min(2).max(80),
+  slug: slugSchema,
   parentId: z.string().optional(),
   order: z.number().int().min(0),
   // Carousel thumbnail görseli
-  image: z.string().url().optional().or(z.literal("")),
+  image: imageUrlSchema.optional().or(z.literal("")),
   // Kategori sayfası hero banner
-  bannerImage: z.string().url().optional().or(z.literal("")),
-  mobileBannerImage: z.string().url().optional().or(z.literal("")),
+  bannerImage: imageUrlSchema.optional().or(z.literal("")),
+  mobileBannerImage: imageUrlSchema.optional().or(z.literal("")),
   // Ana sayfa promosyon
   showOnHomepage: z.boolean().optional(),
   homepageOrder: z.number().int().min(0).optional(),
@@ -35,7 +31,7 @@ export type CategoryInput = z.infer<typeof categorySchema>;
 
 export async function upsertCategory(input: CategoryInput) {
   try {
-    await requireAdmin();
+    const actor = await requirePermission(input.id ? "categories.edit" : "categories.create");
     const parsed = categorySchema.safeParse(input);
     if (!parsed.success) {
       return { success: false, error: parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ') };
@@ -88,14 +84,15 @@ export async function upsertCategory(input: CategoryInput) {
     revalidatePath("/admin/kategoriler");
     revalidatePath("/");
     revalidatePath("/kategori");
+    await logAdminAction(actor, "UPSERT_CATEGORY", "Category", input.id, { name: input.name });
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || "Bilinmeyen bir hata oluştu" };
+  } catch (error) {
+    return { success: false, error: actionError(error) };
   }
 }
 
 export async function deleteCategory(categoryId: string) {
-  await requireAdmin();
+  const actor = await requirePermission("categories.delete");
   try {
     await prisma.category.delete({ where: { id: categoryId } });
   } catch {
@@ -106,6 +103,7 @@ export async function deleteCategory(categoryId: string) {
   }
   revalidatePath("/admin/kategoriler");
   revalidatePath("/");
+  await logAdminAction(actor, "DELETE_CATEGORY", "Category", categoryId);
   return { success: true };
 }
 

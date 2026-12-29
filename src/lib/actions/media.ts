@@ -2,17 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-
-async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "STAFF")) {
-    throw new Error("Yetkisiz işlem.");
-  }
-}
+import { requirePermission } from "@/lib/authz";
+import { logAdminAction } from "@/lib/audit";
 
 export async function uploadMedia(data: { url: string; altText?: string; folder?: string }) {
-  await requireAdmin();
+  const actor = await requirePermission("cms.edit");
 
   const newMedia = await prisma.mediaAsset.create({
     data: {
@@ -23,20 +17,22 @@ export async function uploadMedia(data: { url: string; altText?: string; folder?
   });
 
   revalidatePath("/admin/icerik/medya");
+  await logAdminAction(actor, "UPLOAD_MEDIA", "MediaAsset", null);
   return { success: true, media: newMedia };
 }
 
 export async function deleteMedia(id: string) {
-  await requireAdmin();
+  const actor = await requirePermission("cms.delete");
 
   await prisma.mediaAsset.delete({ where: { id } });
 
   revalidatePath("/admin/icerik/medya");
+  await logAdminAction(actor, "DELETE_MEDIA", "MediaAsset", id);
   return { success: true };
 }
 
 export async function updateMediaAltText(id: string, altText: string) {
-  await requireAdmin();
+  const actor = await requirePermission("cms.edit");
 
   await prisma.mediaAsset.update({
     where: { id },
@@ -44,11 +40,12 @@ export async function updateMediaAltText(id: string, altText: string) {
   });
 
   revalidatePath("/admin/icerik/medya");
+  await logAdminAction(actor, "UPDATE_MEDIA_ALT_TEXT", "MediaAsset", id);
   return { success: true };
 }
 
 export async function getMediaAssets() {
-  await requireAdmin();
+  await requirePermission(["cms.view", "banners.edit", "products.edit", "categories.edit", "addons.edit", "settings.edit"]);
   return await prisma.mediaAsset.findMany({
     orderBy: { createdAt: "desc" }
   });

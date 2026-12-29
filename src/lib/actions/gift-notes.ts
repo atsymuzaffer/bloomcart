@@ -2,15 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-
-async function requireAdmin() {
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "ADMIN" && session.user.role !== "STAFF")) {
-    throw new Error("Yönetici yetkisi gereklidir.");
-  }
-  return session;
-}
+import { requirePermission } from "@/lib/authz";
+import { logAdminAction } from "@/lib/audit";
 
 export async function createGiftNoteTemplate(data: {
   category: string;
@@ -18,7 +11,7 @@ export async function createGiftNoteTemplate(data: {
   message: string;
   order?: number;
 }) {
-  await requireAdmin();
+  const actor = await requirePermission("cms.create");
 
   if (!data.category || !data.title || !data.message) {
     return { success: false, error: "Tüm alanları doldurun." };
@@ -36,6 +29,7 @@ export async function createGiftNoteTemplate(data: {
 
   revalidatePath("/admin/cms/kart-notlari");
   revalidatePath("/checkout/tesekkurler");
+  await logAdminAction(actor, "CREATE_GIFT_NOTE_TEMPLATE", "GiftNoteTemplate", null);
   return { success: true, item: created };
 }
 
@@ -49,7 +43,7 @@ export async function updateGiftNoteTemplate(
     order?: number;
   }
 ) {
-  await requireAdmin();
+  const actor = await requirePermission("cms.edit");
 
   const updated = await prisma.giftNoteTemplate.update({
     where: { id },
@@ -58,11 +52,12 @@ export async function updateGiftNoteTemplate(
 
   revalidatePath("/admin/cms/kart-notlari");
   revalidatePath("/checkout/tesekkurler");
+  await logAdminAction(actor, "UPDATE_GIFT_NOTE_TEMPLATE", "GiftNoteTemplate", id);
   return { success: true, item: updated };
 }
 
 export async function deleteGiftNoteTemplate(id: string) {
-  await requireAdmin();
+  const actor = await requirePermission("cms.delete");
 
   await prisma.giftNoteTemplate.delete({
     where: { id },
@@ -70,5 +65,6 @@ export async function deleteGiftNoteTemplate(id: string) {
 
   revalidatePath("/admin/cms/kart-notlari");
   revalidatePath("/checkout/tesekkurler");
+  await logAdminAction(actor, "DELETE_GIFT_NOTE_TEMPLATE", "GiftNoteTemplate", id);
   return { success: true };
 }

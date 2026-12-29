@@ -1,207 +1,131 @@
 "use server";
 
+import { z } from "zod";
+import { hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
-import { hash } from "bcryptjs";
-import { hasPermission } from "@/lib/constants/permissions";
+import { requirePermission } from "@/lib/authz";
+import { logAdminAction } from "@/lib/audit";
+import { ALL_PERMISSIONS, findStaffChangeProblem } from "@/lib/constants/permissions";
+import { emailSchema, passwordSchema } from "@/lib/validation";
 
-// Admin veya Süper Admin Yetki Kontrolü
-async function requireAdminManagement() {
-  const session = await auth();
-  if (!session?.user) {
-    throw new Error("Oturum açmanız gerekmektedir.");
-  }
+const staffSchema = z.object({
+  name: z.string().trim().min(2, "Ad soyad en az 2 karakter olmalı.").max(120),
+  email: emailSchema,
+  password: passwordSchema.optional().or(z.literal("").transform(() => undefined)),
+  phone: z.string().trim().max(20).optional(),
+  role: z.enum(["ADMIN", "STAFF"]),
+  isSuperAdmin: z.boolean(),
+  permissions: z.array(z.string()).transform((keys) => keys.filter((key) => ALL_PERMISSIONS.includes(key))),
+  isActive: z.boolean().default(true),
+});
 
-  const user = session.user as any;
-  const canManage = user.isSuperAdmin || user.role === "ADMIN" || hasPermission(user, "admins.manage");
+type StaffInput = z.input<typeof staffSchema>;
+type Result = { success: true; error?: undefined } | { success?: undefined; error: string };
 
-  if (!canManage) {
-    throw new Error("Bu işlemi gerçekleştirmek için 'Yönetici & Yetki Yönetimi' yetkisine sahip olmalısınız.");
-  }
-
-  return session.user;
-}
+// Şifre özeti hiçbir zaman istemciye gönderilmez
+const publicFields = {
+  id: true, name: true, email: true, phone: true, role: true, permissions: true,
+  isSuperAdmin: true, isActive: true, createdAt: true, updatedAt: true,
+} as const;
 
 export async function getAdminUsers() {
-  await requireAdminManagement();
-
-  const users = await prisma.user.findMany({
-    where: {
-      role: { in: ["ADMIN", "STAFF"] },
-    },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      phone: true,
-      role: true,
-      permissions: true,
-      isSuperAdmin: true,
-      isActive: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-    orderBy: [
-      { isSuperAdmin: "desc" },
-      { role: "asc" },
-      { createdAt: "desc" },
-    ],
+  await requirePermission("admins.manage");
+  return prisma.user.findMany({
+    where: { role: { in: ["ADMIN", "STAFF"] } },
+    select: publicFields,
+    orderBy: [{ isSuperAdmin: "desc" }, { role: "asc" }, { createdAt: "desc" }],
   });
-
-  return users;
 }
 
-export async function createAdminUser(data: {
-  name: string;
-  email: string;
-  password: string;
-  phone?: string;
-  role: "ADMIN" | "STAFF";
-  isSuperAdmin: boolean;
-  permissions: string[];
-}) {
-  const currentUser = await requireAdminManagement();
+const isLastSuperAdmin = async (id: string) =>
+  (await prisma.user.count({ where: { isSuperAdmin: true, isActive: true, id: { not: id } } })) === 0;
 
-  if (!data.name?.trim() || !data.email?.trim() || !data.password?.trim()) {
-    return { error: "Ad Soyad, E-posta ve Şifre alanları zorunludur." };
+export async function createAdminUser(input: StaffInput): Promise<Result> {
+  const actor = await requirePermission("admins.manage");
+  const parsed = staffSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { password, ...data } = parsed.data;
+  if (!password) return { error: "Şifre belirleyin." };
+
+  const problem = findStaffChangeProblem(actor, null, data);
+  if (problem) return { error: problem };
+  if (await prisma.user.findFirst({ where: { email: { equals: data.email, mode: "insensitive" } } })) {
+    return { error: "Bu e-posta adresiyle kayıtlı bir kullanıcı var." };
   }
 
-  if (data.password.length < 6) {
-    return { error: "Şifre en az 6 karakter uzunluğunda olmalıdır." };
-  }
-
-  const existingUser = await prisma.user.findUnique({
-    where: { email: data.email.toLowerCase().trim() },
+  const created = await prisma.user.create({
+    data: { ...data, phone: data.phone || null, passwordHash: await hash(password, 12), emailVerified: new Date() },
+    select: { id: true },
   });
-
-  if (existingUser) {
-    return { error: "Bu e-posta adresi ile kayıtlı bir kullanıcı zaten mevcut." };
-  }
-
-  // Sadece Süper Adminler başka bir kullanıcıya isSuperAdmin yetkisi verebilir
-  const canGrantSuperAdmin = (currentUser as any).isSuperAdmin || (currentUser as any).role === "ADMIN";
-  const isSuperAdmin = canGrantSuperAdmin ? data.isSuperAdmin : false;
-
-  const passwordHash = await hash(data.password, 12);
-
-  const newUser = await prisma.user.create({
-    data: {
-      name: data.name.trim(),
-      email: data.email.toLowerCase().trim(),
-      passwordHash,
-      phone: data.phone?.trim() || null,
-      role: data.role,
-      isSuperAdmin,
-      permissions: isSuperAdmin ? ["admins.manage", ...data.permissions] : data.permissions,
-      isActive: true,
-    },
-  });
-
-  revalidatePath("/admin/yoneticiler");
-  return { success: true, user: newUser };
-}
-
-export async function updateAdminUser(
-  id: string,
-  data: {
-    name: string;
-    email: string;
-    password?: string;
-    phone?: string;
-    role: "ADMIN" | "STAFF";
-    isSuperAdmin: boolean;
-    permissions: string[];
-    isActive: boolean;
-  }
-) {
-  const currentUser = await requireAdminManagement();
-
-  const targetUser = await prisma.user.findUnique({
-    where: { id },
-  });
-
-  if (!targetUser) {
-    return { error: "Kullanıcı bulunamadı." };
-  }
-
-  // Eğer tek süper admin ise ve yetkisi kaldırılmaya çalışılıyorsa engelle
-  if (targetUser.isSuperAdmin && !data.isSuperAdmin) {
-    const totalSuperAdmins = await prisma.user.count({
-      where: { isSuperAdmin: true, isActive: true },
-    });
-    if (totalSuperAdmins <= 1) {
-      return { error: "Sistemdeki son Süper Yönetici yetkisini kaldıramazsınız!" };
-    }
-  }
-
-  const updatePayload: any = {
-    name: data.name.trim(),
-    email: data.email.toLowerCase().trim(),
-    phone: data.phone?.trim() || null,
-    role: data.role,
-    isSuperAdmin: data.isSuperAdmin,
-    permissions: data.isSuperAdmin ? ["admins.manage", ...data.permissions] : data.permissions,
-    isActive: data.isActive,
-  };
-
-  if (data.password && data.password.trim().length >= 6) {
-    updatePayload.passwordHash = await hash(data.password.trim(), 12);
-  }
-
-  const updated = await prisma.user.update({
-    where: { id },
-    data: updatePayload,
-  });
-
-  revalidatePath("/admin/yoneticiler");
-  return { success: true, user: updated };
-}
-
-export async function deleteAdminUser(id: string) {
-  const currentUser = await requireAdminManagement();
-
-  if (currentUser.id === id) {
-    return { error: "Kendi yönetici hesabınızı silemezsiniz!" };
-  }
-
-  const targetUser = await prisma.user.findUnique({
-    where: { id },
-  });
-
-  if (!targetUser) {
-    return { error: "Silinecek kullanıcı bulunamadı." };
-  }
-
-  if (targetUser.isSuperAdmin) {
-    const totalSuperAdmins = await prisma.user.count({
-      where: { isSuperAdmin: true, isActive: true },
-    });
-    if (totalSuperAdmins <= 1) {
-      return { error: "Sistemdeki son Süper Yönetici hesabını silemezsiniz!" };
-    }
-  }
-
-  await prisma.user.delete({
-    where: { id },
-  });
-
+  await logAdminAction(actor, "CREATE_STAFF", "User", created.id, { email: data.email, role: data.role });
   revalidatePath("/admin/yoneticiler");
   return { success: true };
 }
 
-export async function toggleAdminUserStatus(id: string, isActive: boolean) {
-  const currentUser = await requireAdminManagement();
+export async function updateAdminUser(id: string, input: StaffInput): Promise<Result> {
+  const actor = await requirePermission("admins.manage");
+  const parsed = staffSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { password, ...data } = parsed.data;
 
-  if (currentUser.id === id && !isActive) {
-    return { error: "Kendi yönetici hesabınızı pasife alamazsınız!" };
+  const target = await prisma.user.findFirst({ where: { id, role: { in: ["ADMIN", "STAFF"] } }, select: publicFields });
+  if (!target) return { error: "Yönetici hesabı bulunamadı." };
+  const problem = findStaffChangeProblem(actor, target, data);
+  if (problem) return { error: problem };
+  if (target.isSuperAdmin && (!data.isSuperAdmin || !data.isActive) && (await isLastSuperAdmin(id))) {
+    return { error: "Son süper yöneticinin yetkisi kaldırılamaz." };
   }
+  const duplicate = await prisma.user.findFirst({
+    where: { email: { equals: data.email, mode: "insensitive" }, id: { not: id } },
+  });
+  if (duplicate) return { error: "Bu e-posta adresi başka bir hesapta kullanılıyor." };
 
   await prisma.user.update({
     where: { id },
-    data: { isActive },
+    data: {
+      ...data,
+      phone: data.phone || null,
+      ...(password ? { passwordHash: await hash(password, 12), sessionVersion: { increment: 1 } } : {}),
+    },
   });
+  await logAdminAction(actor, "UPDATE_STAFF", "User", id, { role: data.role, permissions: data.permissions });
+  revalidatePath("/admin/yoneticiler");
+  return { success: true };
+}
 
+export async function deleteAdminUser(id: string): Promise<Result> {
+  const actor = await requirePermission("admins.manage");
+  const target = await prisma.user.findFirst({ where: { id, role: { in: ["ADMIN", "STAFF"] } }, select: publicFields });
+  if (!target) return { error: "Yönetici hesabı bulunamadı." };
+  if (actor.id === id) return { error: "Kendi hesabınızı silemezsiniz." };
+  const problem = findStaffChangeProblem(actor, target, null);
+  if (problem) return { error: problem };
+  if (target.isSuperAdmin && (await isLastSuperAdmin(id))) return { error: "Son süper yönetici silinemez." };
+
+  await prisma.$transaction([
+    // Personelin müşteri olarak verdiği siparişler kayıtta kalır
+    prisma.order.updateMany({ where: { userId: id }, data: { userId: null } }),
+    prisma.user.delete({ where: { id } }),
+  ]);
+  await logAdminAction(actor, "DELETE_STAFF", "User", id, { email: target.email });
+  revalidatePath("/admin/yoneticiler");
+  return { success: true };
+}
+
+export async function toggleAdminUserStatus(id: string, isActive: boolean): Promise<Result> {
+  const actor = await requirePermission("admins.manage");
+  const target = await prisma.user.findFirst({ where: { id, role: { in: ["ADMIN", "STAFF"] } }, select: publicFields });
+  if (!target) return { error: "Yönetici hesabı bulunamadı." };
+  if (actor.id === id && !isActive) return { error: "Kendi hesabınızı kapatamazsınız." };
+  const problem = findStaffChangeProblem(actor, target, null);
+  if (problem) return { error: problem };
+  if (!isActive && target.isSuperAdmin && (await isLastSuperAdmin(id))) {
+    return { error: "Son süper yönetici kapatılamaz." };
+  }
+
+  await prisma.user.update({ where: { id }, data: { isActive } });
+  await logAdminAction(actor, isActive ? "ACTIVATE_STAFF" : "DEACTIVATE_STAFF", "User", id);
   revalidatePath("/admin/yoneticiler");
   return { success: true };
 }

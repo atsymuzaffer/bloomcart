@@ -2,99 +2,42 @@ import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import type { PublicSiteSettings } from "@/types/settings";
 
+const getSettingsRow = cache(async () => {
+  const existing = await prisma.siteSettings.findUnique({ where: { id: "default" } });
+  return existing ?? prisma.siteSettings.upsert({ where: { id: "default" }, create: { id: "default" }, update: {} });
+});
+
+/** Ödeme anahtarları dışındaki, sayfalarda kullanılabilecek mağaza bilgileri. */
 export const getPublicSiteSettings = cache(async (): Promise<PublicSiteSettings> => {
-  try {
-    let settings = await prisma.siteSettings.findUnique({
-      where: { id: "default" },
-    });
-
-    if (!settings) {
-      settings = await prisma.siteSettings.create({
-        data: {
-          id: "default",
-          siteName: "Florist Commerce",
-          companyName: "Example Florist",
-          phone: "+1 (555) 000-0000",
-          email: "hello@example.com",
-          address: "Example City",
-        },
-      });
-    }
-
-    return {
-      siteName: settings.siteName,
-      companyName: settings.companyName,
-      logoUrl: settings.logoUrl,
-      mobileLogoUrl: settings.mobileLogoUrl,
-      footerLogoUrl: settings.footerLogoUrl,
-      darkLogoUrl: settings.darkLogoUrl,
-      faviconUrl: settings.faviconUrl,
-      phone: settings.phone,
-      whatsapp: settings.whatsapp,
-      email: settings.email,
-      address: settings.address,
-      footerAboutText: settings.footerAboutText,
-      footerCopyrightText: settings.footerCopyrightText,
-      footerSecurityText: settings.footerSecurityText,
-      footerPaymentMethodsText: settings.footerPaymentMethodsText,
-      footerCol1Title: settings.footerCol1Title ?? "Kategoriler",
-      footerCol2Title: settings.footerCol2Title ?? "Müşteri Hizmetleri",
-      footerCol3Title: settings.footerCol3Title ?? "Kurumsal",
-      freeShippingThreshold: Number(settings.freeShippingThreshold ?? 1500),
-      sameDayCutoffDefault: settings.sameDayCutoffDefault,
-      minOrderAmount: Number(settings.minOrderAmount ?? 250),
-      announcementText: settings.announcementText,
-      announcementActive: settings.announcementActive,
-      announcementUrl: settings.announcementUrl,
-      instagramUrl: settings.instagramUrl,
-      facebookUrl: settings.facebookUrl,
-      twitterUrl: settings.twitterUrl,
-      youtubeUrl: settings.youtubeUrl,
-      tiktokUrl: settings.tiktokUrl,
-      metaTitle: settings.metaTitle,
-      metaDescription: settings.metaDescription,
-      ogImageUrl: settings.ogImageUrl,
-    };
-  } catch (error) {
-    console.error("PublicSiteSettings get error:", error);
-    return {
-      siteName: "Florist Commerce",
-      companyName: "Example Florist",
-      phone: "+1 (555) 000-0000",
-      email: "hello@example.com",
-      address: "Example City",
-      freeShippingThreshold: 1500,
-      sameDayCutoffDefault: "17:00",
-      minOrderAmount: 250,
-      announcementActive: true,
-      announcementText: "1500 TL Üzeri Siparişlerde Ücretsiz Aynı Gün Teslimat!",
-    };
-  }
+  const {
+    /* eslint-disable @typescript-eslint/no-unused-vars */
+    id, createdAt, updatedAt, iyzicoEnabled, iyzicoTestMode, iyzicoApiKey, iyzicoSecretKey, iyzicoBaseUrl,
+    /* eslint-enable @typescript-eslint/no-unused-vars */
+    ...settings
+  } = await getSettingsRow();
+  return {
+    ...settings,
+    freeShippingThreshold: Number(settings.freeShippingThreshold),
+    minOrderAmount: Number(settings.minOrderAmount),
+  };
 });
 
-export const getSiteSettings = cache(async () => {
-  try {
-    const settings = await prisma.siteSettings.findUnique({
-      where: { id: "default" },
-    });
-    if (settings) return settings;
+const maskSecret = (value: string | null) => (value ? `••••••••${value.slice(-4)}` : null);
 
-    return await prisma.siteSettings.create({
-      data: {
-        id: "default",
-        siteName: "Florist Commerce",
-        companyName: "Example Florist",
-        phone: "+1 (555) 000-0000",
-        email: "hello@example.com",
-        address: "Example City",
-      },
-    });
-  } catch (error) {
-    console.error("SiteSettings get error:", error);
-    return null;
-  }
-});
+/** Ayarlar formu için; gizli anahtarların kendisi hiçbir zaman tarayıcıya gitmez. */
+export async function getEditableSiteSettings() {
+  const row = await getSettingsRow();
+  return {
+    ...(await getPublicSiteSettings()),
+    iyzicoEnabled: row.iyzicoEnabled,
+    iyzicoTestMode: row.iyzicoTestMode,
+    iyzicoApiKey: maskSecret(row.iyzicoApiKey),
+    iyzicoSecretKey: maskSecret(row.iyzicoSecretKey),
+    iyzicoBaseUrl: row.iyzicoBaseUrl,
+  };
+}
 
+export type EditableSiteSettings = Awaited<ReturnType<typeof getEditableSiteSettings>>;
 
 export const getNavigationItems = cache(async (location = "HEADER_MAIN") => {
   try {
@@ -114,10 +57,9 @@ export const getActiveBanners = cache(async () => {
     return await prisma.banner.findMany({
       where: {
         isActive: true,
-        OR: [
-          { startsAt: null, endsAt: null },
-          { startsAt: { lte: now }, endsAt: { gte: now } },
-          { startsAt: { lte: now }, endsAt: null },
+        AND: [
+          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+          { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
         ],
       },
       orderBy: { order: "asc" },
