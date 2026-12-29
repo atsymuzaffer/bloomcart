@@ -1,24 +1,24 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { ProductCardData } from "@/components/shared/product-card";
+import type { ProductCardData } from "@/lib/data/catalog";
 
 interface UIState {
-  // Teslimat Adresi
-  selectedCity: string;
-  selectedDistrict: string;
-  selectedAddressLine: string;
+  // Teslimat yeri
+  city: string;
+  district: string;
   isDistrictModalOpen: boolean;
-  setDeliveryLocation: (city: string, district: string, addressLine?: string) => void;
+  setDeliveryLocation: (city: string, district: string) => void;
   openDistrictModal: () => void;
   closeDistrictModal: () => void;
 
-  // Favoriler (yalnızca misafir / geçici)
-  favorites: string[]; // product slugs
-  toggleFavorite: (slug: string) => void;
-  isFavorite: (slug: string) => boolean;
-  clearFavorites: () => void;
+  /** Ana sayfada ya da ürün sayfasında yazılan kart notu; ödeme adımına taşınır. */
+  cardMessage: string;
+  setCardMessage: (message: string) => void;
 
-  // Hızlı Bakış (Quick View)
+  /** Üye olmayanın favorileri; girişte hesaba aktarılır. */
+  favorites: string[];
+  setFavorites: (slugs: string[]) => void;
+
   quickViewProduct: ProductCardData | null;
   openQuickView: (product: ProductCardData) => void;
   closeQuickView: () => void;
@@ -26,32 +26,19 @@ interface UIState {
 
 export const useUIStore = create<UIState>()(
   persist(
-    (set, get) => ({
-      selectedCity: "",
-      selectedDistrict: "",
-      selectedAddressLine: "",
+    (set) => ({
+      city: "",
+      district: "",
       isDistrictModalOpen: false,
-      setDeliveryLocation: (city, district, addressLine = "") =>
-        set({
-          selectedCity: city,
-          selectedDistrict: district,
-          selectedAddressLine: addressLine,
-          isDistrictModalOpen: false,
-        }),
+      setDeliveryLocation: (city, district) => set({ city, district, isDistrictModalOpen: false }),
       openDistrictModal: () => set({ isDistrictModalOpen: true }),
       closeDistrictModal: () => set({ isDistrictModalOpen: false }),
 
+      cardMessage: "",
+      setCardMessage: (cardMessage) => set({ cardMessage }),
+
       favorites: [],
-      toggleFavorite: (slug) => {
-        const current = get().favorites;
-        if (current.includes(slug)) {
-          set({ favorites: current.filter((s) => s !== slug) });
-        } else {
-          set({ favorites: [...current, slug] });
-        }
-      },
-      isFavorite: (slug) => get().favorites.includes(slug),
-      clearFavorites: () => set({ favorites: [] }),
+      setFavorites: (favorites) => set({ favorites }),
 
       quickViewProduct: null,
       openQuickView: (product) => set({ quickViewProduct: product }),
@@ -59,12 +46,9 @@ export const useUIStore = create<UIState>()(
     }),
     {
       name: "florist-commerce:guest:ui",
-      partialize: (state) => ({
-        selectedCity: state.selectedCity,
-        selectedDistrict: state.selectedDistrict,
-        selectedAddressLine: state.selectedAddressLine,
-        favorites: state.favorites,
-      }),
+      version: 1,
+      migrate: () => ({}),
+      partialize: ({ city, district, cardMessage, favorites }) => ({ city, district, cardMessage, favorites }),
     }
   )
 );

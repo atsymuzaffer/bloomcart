@@ -2,48 +2,19 @@
 
 import { useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
-import { useUIStore } from "@/store/ui-store";
-import { useCartStore } from "@/store/cart-store";
+import { clearClientData } from "@/lib/client-data";
 
-/**
- * AuthWatcher:
- * Kullanıcı oturumu kapandığında veya farklı bir hesapla giriş yapıldığında
- * sepeti, favorileri ve localStorage artıklarını temizler.
- * Böylece hesaplar arası sepet/favori karışması %100 engellenir.
- */
+/** Oturum kapanınca ya da başka hesaba geçilince tarayıcıdaki sepeti ve favorileri temizler. */
 export function AuthWatcher() {
   const { data: session, status } = useSession();
-  const prevUserIdRef = useRef<string | undefined>(session?.user?.id);
-  const prevStatusRef = useRef<string>(status);
+  const previousUserId = useRef<string | null>(null);
+  const userId = session?.user?.id ?? null;
 
   useEffect(() => {
-    const prevStatus = prevStatusRef.current;
-    const prevUserId = prevUserIdRef.current;
-    const currentUserId = session?.user?.id;
-
-    prevStatusRef.current = status;
-    prevUserIdRef.current = currentUserId;
-
-    // 1. Çıkış yapıldığında (Authenticated → Unauthenticated)
-    if (prevStatus === "authenticated" && status === "unauthenticated") {
-      useCartStore.getState().clear();
-      useUIStore.getState().clearFavorites();
-      try {
-        localStorage.removeItem("cicek-sepeti");
-        localStorage.removeItem("florist-commerce:guest:ui");
-      } catch (e) {}
-    }
-
-    // 2. Farklı bir kullanıcı hesabına geçildiğinde (User A → User B)
-    if (prevUserId && currentUserId && prevUserId !== currentUserId) {
-      useCartStore.getState().clear();
-      useUIStore.getState().clearFavorites();
-      try {
-        localStorage.removeItem("cicek-sepeti");
-        localStorage.removeItem("florist-commerce:guest:ui");
-      } catch (e) {}
-    }
-  }, [status, session?.user?.id]);
+    if (status === "loading") return;
+    if (previousUserId.current && previousUserId.current !== userId) clearClientData();
+    previousUserId.current = userId;
+  }, [status, userId]);
 
   return null;
 }

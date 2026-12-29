@@ -1,72 +1,67 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
-import { toggleFavoriteAction } from "@/lib/actions/favorites";
+import { createContext, useContext, useEffect, useOptimistic, useTransition } from "react";
+import { mergeFavorites, toggleFavoriteAction } from "@/lib/actions/favorites";
+import { useMounted } from "@/hooks/use-mounted";
+import { useUIStore } from "@/store/ui-store";
 
 interface FavoritesContextType {
   favorites: string[];
-  toggleFavorite: (slug: string) => Promise<void>;
+  toggleFavorite: (slug: string) => void;
   isFavorite: (slug: string) => boolean;
-  mounted: boolean;
 }
 
 const FavoritesContext = createContext<FavoritesContextType | null>(null);
 
-export function FavoritesProvider({ 
-  children, 
-  serverFavorites = [] 
-}: { 
-  children: ReactNode; 
-  serverFavorites?: string[] 
+const toggle = (slugs: string[], slug: string) =>
+  slugs.includes(slug) ? slugs.filter((s) => s !== slug) : [...slugs, slug];
+
+/** serverFavorites: üyenin favorileri; giriş yapılmamışsa null ve liste tarayıcıda tutulur. */
+export function FavoritesProvider({
+  children,
+  serverFavorites,
+}: {
+  children: React.ReactNode;
+  serverFavorites: string[] | null;
 }) {
-  const router = useRouter();
-  const { data: session, status } = useSession();
-  const [mounted, setMounted] = useState(false);
-  
-  const [authFavorites, setAuthFavorites] = useState<string[]>(serverFavorites);
+  const mounted = useMounted();
+  const guestFavorites = useUIStore((s) => s.favorites);
+  const setGuestFavorites = useUIStore((s) => s.setFavorites);
+  const [memberFavorites, toggleOptimistic] = useOptimistic(serverFavorites ?? [], toggle);
+  const [, startTransition] = useTransition();
+  const isMember = serverFavorites !== null;
 
+  // Üye olmadan eklenen favoriler girişten sonra hesaba geçer
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    if (!isMember || guestFavorites.length === 0) return;
+    setGuestFavorites([]);
+    startTransition(async () => {
+      await mergeFavorites(guestFavorites);
+    });
+  }, [isMember, guestFavorites, setGuestFavorites]);
 
-  useEffect(() => {
-    if (status === "authenticated") {
-      setAuthFavorites(serverFavorites);
-    } else {
-      setAuthFavorites([]);
-    }
-  }, [serverFavorites, status, session?.user?.id]);
+  const favorites = isMember ? memberFavorites : mounted ? guestFavorites : [];
 
-  const isFavorite = (slug: string) => {
-    if (!mounted || status !== "authenticated") return false;
-    return authFavorites.includes(slug);
-  };
-
-  const toggleFavorite = async (slug: string) => {
-    if (status !== "authenticated" || !session?.user) {
-      router.push(`/giris?callbackUrl=/urun/${slug}`);
+  const toggleFavorite = (slug: string) => {
+    if (!isMember) {
+      setGuestFavorites(toggle(guestFavorites, slug));
       return;
     }
-
-    setAuthFavorites((prev) => {
-      const unique = Array.from(new Set(prev));
-      return unique.includes(slug) ? unique.filter((s) => s !== slug) : [...unique, slug];
+    startTransition(async () => {
+      toggleOptimistic(slug);
+      await toggleFavoriteAction(slug);
     });
-
-    await toggleFavoriteAction(slug);
   };
 
   return (
-    <FavoritesContext.Provider value={{ favorites: authFavorites, toggleFavorite, isFavorite, mounted }}>
+    <FavoritesContext value={{ favorites, toggleFavorite, isFavorite: (slug) => favorites.includes(slug) }}>
       {children}
-    </FavoritesContext.Provider>
+    </FavoritesContext>
   );
 }
 
 export function useFavorites() {
   const context = useContext(FavoritesContext);
-  if (!context) throw new Error("useFavorites must be used within FavoritesProvider");
+  if (!context) throw new Error("useFavorites yalnızca FavoritesProvider içinde kullanılabilir.");
   return context;
 }

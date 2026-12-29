@@ -1,33 +1,32 @@
-import { LegalPage } from "@/components/legal/legal-page";
+import { ContentPage, contentMetadata } from "@/components/shared/content-page";
+import { getPublicSiteSettings } from "@/lib/data/settings";
 
-export const metadata = { title: "İptal ve İade Koşulları | Florist Commerce" };
+const TITLE = "İptal ve iade koşulları";
 
-export default function CancellationPolicyPage() {
+export const generateMetadata = () => contentMetadata("iptal-iade", TITLE, "Siparişinizi nasıl iptal edeceğiniz ve sorun olursa ne yapacağınız.");
+
+export default async function ReturnsPage() {
+  const settings = await getPublicSiteSettings();
   return (
-    <LegalPage title="İptal ve İade Koşulları" updatedAt="20 Ağustos 2026">
-      <h2>İptal Koşulları</h2>
+    <ContentPage slug="iptal-iade" title={TITLE}>
+      <h2>İptal</h2>
       <p>
-        Siparişiniz hazırlanmaya başlamadan önce (genellikle sipariş sonrası
-        ilk 2 saat içinde) ücretsiz olarak iptal edilebilir. Hazırlık
-        aşamasına geçen siparişlerde iptal talebi kabul edilmeyebilir.
+        Çiçeğiniz hazırlanmaya başlamadan iptal isteyebilirsiniz. Sipariş sayfanızdaki iptal düğmesini kullanın. Ödemesi alınmamış sipariş
+        hemen iptal olur; ödenmiş siparişte talebinizi onayladığımızda ücret, ödeme yaptığınız karta ya da hesaba iade edilir.
       </p>
-      <h2>İade Koşulları</h2>
+      <p>Hazırlığı başlamış siparişte talebinizi yine iletebilirsiniz, durumu değerlendirip size yanıt veririz.</p>
+      <h2>Hasarlı, eksik ya da yanlış teslimat</h2>
       <p>
-        Çiçekler çabuk bozulabilen ürünler kategorisinde olduğundan, teslim
-        edilmiş ürünlerde iade kabul edilmemektedir. Ancak ürünün hasarlı,
-        eksik veya siparişten farklı teslim edilmesi durumunda, teslimattan
-        itibaren 24 saat içinde fotoğraflı olarak bildirilen talepler
-        değerlendirilerek ücretsiz yeniden gönderim veya iade sağlanır.
+        Çiçek size veya alıcıya sorunlu ulaştıysa fotoğrafını çekip mümkün olan en kısa sürede bize ulaşın. Yasal haklarınız çerçevesinde
+        yenisini gönderir ya da ücretini iade ederiz.
       </p>
-      <h2>Talep Süreci</h2>
+      <h2>Cayma hakkı</h2>
       <p>
-        İptal ve iade taleplerinizi Hesabım &gt; Siparişlerim sayfasından
-        veya hello@example.com adresinden iletebilirsiniz.
+        Taze çiçek çabuk bozulan bir üründür, bu yüzden 14 günlük cayma hakkı kapsamı dışındadır. Vazo ve oyuncak gibi bozulmayan ürünleri,
+        kullanılmamış olarak 14 gün içinde iade edebilirsiniz.
       </p>
-      <p className="text-sm italic">
-        Bu metin genel bir şablondur; yayına almadan önce bir hukuk
-        danışmanı tarafından gözden geçirilmesi önerilir.
-      </p>
-    </LegalPage>
+      <h2>İletişim</h2>
+      <p>{settings.phone}, {settings.email}</p>
+    </ContentPage>
   );
 }

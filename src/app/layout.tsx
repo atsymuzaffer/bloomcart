@@ -1,83 +1,48 @@
-import { siteUrl } from "@/lib/site";
-import type { Metadata } from "next";
-import { Inter, Fraunces, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Caveat, Figtree } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { OrganizationJsonLd } from "@/components/seo/json-ld";
+import { getPublicSiteSettings } from "@/lib/data/settings";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
+const body = Figtree({ variable: "--font-body", subsets: ["latin", "latin-ext"], display: "swap" });
+const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["latin", "latin-ext"], display: "swap" });
+// Yalnızca hediye kartının el yazısı için
+const handwriting = Caveat({ variable: "--font-handwriting", subsets: ["latin", "latin-ext"], display: "swap" });
 
-const fraunces = Fraunces({
-  variable: "--font-heading",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-});
+// Mağaza ayarları her istekte veritabanından okunur; derleme veritabanı istemez
+export const dynamic = "force-dynamic";
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
-import { OrganizationJsonLd } from "@/components/seo/json-ld";
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getPublicSiteSettings();
+  const title = settings.metaTitle || `${settings.siteName} | Çiçek siparişi`;
+  const description =
+    settings.metaDescription ||
+    "Buket, gül, orkide ve saksı çiçekleri. Kart notunuzu yazın, teslimat gününü ve saatini seçin.";
+  const images = settings.ogImageUrl ? [settings.ogImageUrl] : undefined;
+  return {
+    metadataBase: new URL(siteUrl),
+    title: { default: title, template: `%s | ${settings.siteName}` },
+    description,
+    openGraph: { type: "website", locale: "tr_TR", siteName: settings.siteName, title, description, images },
+    twitter: { card: images ? "summary_large_image" : "summary" },
+    ...(settings.faviconUrl ? { icons: { icon: settings.faviconUrl } } : {}),
+  };
+}
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: "Florist Commerce | Taze Çiçek & Hediye Siparişi",
-    template: "%s | Florist Commerce",
-  },
-  description:
-    "Aynı gün teslimat garantili, taze ve özenle hazırlanmış premium çiçek buketleri, aranjmanlar ve hediyeler.",
-  keywords: [
-    "çiçek siparişi",
-    "aynı gün teslimat çiçek",
-    "hediye çiçek",
-    "gül buketi",
-    "orkide",
-    "doğum günü çiçeği",
-    "istanbul çiçekçi",
-  ],
-  authors: [{ name: "Florist Commerce" }],
-  creator: "Florist Commerce",
-  openGraph: {
-    type: "website",
-    locale: "tr_TR",
-    url: siteUrl,
-    siteName: "Florist Commerce",
-    title: "Florist Commerce | Taze Çiçek & Hediye Siparişi",
-    description:
-      "Aynı gün teslimat garantili, taze ve özenle hazırlanmış premium çiçek buketleri.",
-    images: [
-      {
-        url: "/images/placeholder.svg",
-        width: 1200,
-        height: 630,
-        alt: "Florist Commerce Çiçek Siparişi",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Florist Commerce | Taze Çiçek & Hediye Siparişi",
-    description:
-      "Aynı gün teslimat garantili, taze ve özenle hazırlanmış premium çiçek buketleri.",
-    images: ["/images/placeholder.svg"],
-  },
-};
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const settings = await getPublicSiteSettings();
   return (
     <html
       lang="tr"
-      className={`${inter.variable} ${fraunces.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      data-scroll-behavior="smooth"
+      className={`${body.variable} ${display.variable} ${handwriting.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
-        <OrganizationJsonLd />
+      <body className="flex min-h-full flex-col bg-background text-foreground">
+        <OrganizationJsonLd settings={settings} />
         <Providers>{children}</Providers>
       </body>
     </html>

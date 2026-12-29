@@ -1,175 +1,97 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
-import { MagnifyingGlass, X, Sparkle, ArrowRight, Fire } from "@phosphor-icons/react/ssr";
-import { Input } from "@/components/ui/input";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { MagnifyingGlass, X } from "@phosphor-icons/react/ssr";
 import { formatCurrency } from "@/lib/format";
-
-interface SearchProduct {
-  slug: string;
-  name: string;
-  price: number;
-  category: string;
-  image: string | null;
-}
-
-const POPULAR_SEARCHES = [
-  "Kırmızı Gül",
-  "Beyaz Orkide",
-  "Doğum Günü Buketi",
-  "Papatya",
-  "Saksı Çiçekleri",
-  "Lilyum",
-];
+import type { SearchResult } from "@/app/api/search/route";
 
 export function LiveSearch() {
-  const [isOpen, setIsOpen] = useState(false);
+  const router = useRouter();
+  const inputId = useId();
+  const wrapper = useRef<HTMLFormElement>(null);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchProduct[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [found, setFound] = useState<{ query: string; products: SearchResult[] } | null>(null);
+  const term = query.trim();
 
-  // Dışarı tıklanınca kapat
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  // Canlı arama efekti
-  useEffect(() => {
-    if (!query.trim()) {
-      setResults([]);
-      return;
-    }
-
+    if (term.length < 2) return;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setIsLoading(true);
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
-        if (res.ok) {
-          const data = await res.json();
-          setResults(data.products || []);
-        }
-      } catch (err) {
-        console.error("Arama hatası:", err);
-      } finally {
-        setIsLoading(false);
+        const response = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: controller.signal });
+        if (response.ok) setFound({ query: term, products: (await response.json()).products });
+      } catch {
+        // Yeni harf yazıldı ya da bağlantı yok; Enter ile arama sayfası yine açılır
       }
     }, 200);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [term]);
 
-    return () => clearTimeout(timer);
-  }, [query]);
+  const close = () => setOpen(false);
+  const showPanel = open && term.length >= 2 && found?.query === term;
 
   return (
-    <div ref={wrapperRef} className="relative w-full max-w-md">
-      {/* Arama Inputu */}
-      <div className="relative flex items-center">
-        <MagnifyingGlass className="absolute left-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
-        <Input
-          type="text"
-          placeholder="Çiçek, buket veya kategori ara..."
-          value={query}
-          onFocus={() => setIsOpen(true)}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setIsOpen(true);
-          }}
-          className="h-10 w-full pl-9 pr-9 rounded-full bg-secondary/80 border-border/80 text-xs sm:text-sm placeholder:text-muted-foreground focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-primary/30 transition-all shadow-2xs"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              setResults([]);
-            }}
-            className="absolute right-3 text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
-      </div>
-
-      {/* Arama Sonuç / Popover Paneli */}
-      {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-2 z-50 rounded-2xl border border-border/80 bg-white/95 backdrop-blur-md shadow-2xl p-4 transition-all">
-          {query.trim() === "" ? (
-            <div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2.5">
-                <Fire className="h-4 w-4 text-amber-500" />
-                <span>Popüler Aramalar</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {POPULAR_SEARCHES.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => setQuery(tag)}
-                    className="px-3 py-1 rounded-full text-xs bg-secondary text-foreground hover:bg-primary/10 hover:text-primary transition-all"
-                  >
-                    {tag}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : isLoading ? (
-            <div className="py-6 text-center text-xs text-muted-foreground">
-              Aranıyor...
-            </div>
-          ) : results.length > 0 ? (
-            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Eşleşen Çiçekler ({results.length})
-              </p>
-              {results.map((product) => (
-                <Link
-                  key={product.slug}
-                  href={`/urun/${product.slug}`}
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 p-2 rounded-xl hover:bg-secondary/70 transition-colors group"
-                >
-                  <div className="relative h-12 w-12 rounded-lg overflow-hidden bg-secondary shrink-0">
-                    {product.image ? (
-                      <Image
-                        src={product.image}
-                        alt={product.name}
-                        fill
-                        className="object-cover"
-                        sizes="48px"
-                      />
-                    ) : (
-                      <div className="h-full w-full flex items-center justify-center text-slate-400">
-                        <Sparkle className="h-4 w-4" />
-                      </div>
-                    )}
-
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                      {product.name}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground">{product.category}</p>
-                  </div>
-                  <div className="text-xs font-bold text-primary shrink-0">
-                    {formatCurrency(product.price)}
-                  </div>
+    <form
+      ref={wrapper}
+      role="search"
+      className="relative w-full"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!term) return;
+        close();
+        router.push(`/arama?q=${encodeURIComponent(term)}`);
+      }}
+      onBlur={(event) => !wrapper.current?.contains(event.relatedTarget) && close()}
+      onKeyDown={(event) => event.key === "Escape" && close()}
+    >
+      <label htmlFor={inputId} className="sr-only">Çiçek ara</label>
+      <MagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+      <input
+        id={inputId}
+        type="search"
+        autoComplete="off"
+        placeholder="Çiçek ya da özel gün ara"
+        value={query}
+        onFocus={() => setOpen(true)}
+        onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+        className="h-11 w-full rounded-full border border-transparent bg-secondary pl-12 pr-11 text-base outline-none placeholder:text-muted-foreground focus:border-primary focus:bg-white [&::-webkit-search-cancel-button]:hidden"
+      />
+      {query && (
+        <button type="button" aria-label="Aramayı temizle" onClick={() => setQuery("")} className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full hover:bg-muted">
+          <X className="size-4" />
+        </button>
+      )}
+      {showPanel && (
+        <div className="absolute inset-x-0 top-full z-50 mt-2 rounded-xl border border-border bg-white p-2 shadow-xl">
+          {found.products.length === 0 ? (
+            <p className="px-3 py-4 text-muted-foreground">“{term}” için ürün bulamadık.</p>
+          ) : (
+            <>
+              {found.products.map((product) => (
+                <Link key={product.slug} href={`/urun/${product.slug}`} onClick={close} className="flex items-center gap-3 rounded-lg p-2 hover:bg-secondary">
+                  <span className="relative h-14 w-11 shrink-0 overflow-hidden rounded-md bg-muted">
+                    {product.image && <Image src={product.image} alt="" fill sizes="44px" className="object-cover" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{product.name}</span>
+                    <span className="text-sm text-muted-foreground">{formatCurrency(product.price)}</span>
+                  </span>
                 </Link>
               ))}
-            </div>
-          ) : (
-            <div className="py-6 text-center text-xs text-muted-foreground">
-              &quot;{query}&quot; ile eşleşen bir çiçek bulunamadı.
-            </div>
+              <button type="submit" className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-primary hover:bg-secondary">
+                Tüm sonuçları göster
+              </button>
+            </>
           )}
         </div>
       )}
-    </div>
+    </form>
   );
 }

@@ -1,35 +1,24 @@
-import { LegalPage } from "@/components/legal/legal-page";
+import { ContentPage, contentMetadata } from "@/components/shared/content-page";
+import { getPublicSiteSettings } from "@/lib/data/settings";
 
-export const metadata = { title: "Çerez Politikası | Florist Commerce" };
+const TITLE = "Çerez politikası";
 
-export default function CookiePolicyPage() {
+export const generateMetadata = () => contentMetadata("cerez-politikasi", TITLE, "Sitede kullanılan çerezler ve tarayıcı kayıtları.");
+
+export default async function CookiePage() {
+  const settings = await getPublicSiteSettings();
   return (
-    <LegalPage title="Çerez Politikası" updatedAt="20 Ağustos 2026">
-      <p>
-        Web sitemiz, kullanıcı deneyimini geliştirmek amacıyla çerezler
-        (cookies) kullanmaktadır.
-      </p>
-      <h2>Kullanılan Çerez Türleri</h2>
-      <p>
-        <strong>Zorunlu çerezler:</strong> Oturum yönetimi ve sepet
-        işlevselliği için gereklidir, devre dışı bırakılamaz.
-        <br />
-        <strong>Tercih çerezleri:</strong> Dil ve görüntüleme tercihlerinizi
-        hatırlamak için kullanılır.
-        <br />
-        <strong>Analitik çerezler:</strong> Site kullanımını anlayarak
-        deneyimi iyileştirmek için kullanılır.
-      </p>
-      <h2>Çerez Tercihleri</h2>
-      <p>
-        Tarayıcı ayarlarınızdan çerezleri yönetebilir veya silebilirsiniz.
-        Zorunlu çerezlerin devre dışı bırakılması, sitenin bazı
-        özelliklerinin çalışmamasına neden olabilir.
-      </p>
-      <p className="text-sm italic">
-        Bu metin genel bir şablondur; yayına almadan önce bir hukuk
-        danışmanı tarafından gözden geçirilmesi önerilir.
-      </p>
-    </LegalPage>
+    <ContentPage slug="cerez-politikasi" title={TITLE}>
+      <p>{settings.companyName} yalnızca sitenin çalışması için gereken kayıtları kullanır. Reklam veya izleme çerezi kullanmayız.</p>
+      <h2>Kullandığımız kayıtlar</h2>
+      <ul>
+        <li><strong>Oturum çerezleri:</strong> Giriş yaptığınızda sizi tanır ve formları korur. Çıkış yapınca silinir.</li>
+        <li><strong>Sepet:</strong> Seçtiğiniz ürünler tarayıcınızda saklanır.</li>
+        <li><strong>Tercihler:</strong> Teslimat ilçeniz, yazdığınız kart notu ve üye değilseniz favorileriniz tarayıcınızda saklanır.</li>
+        <li><strong>Ödeme formu taslağı:</strong> Sekmeyi kapatınca silinir.</li>
+      </ul>
+      <h2>Nasıl silersiniz?</h2>
+      <p>Tarayıcınızın ayarlarından site verilerini silebilirsiniz. Bu durumda sepetiniz boşalır ve oturumunuz kapanır.</p>
+    </ContentPage>
   );
 }

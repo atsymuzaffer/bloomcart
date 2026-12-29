@@ -1,57 +1,50 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
+import { auth } from "@/lib/auth";
+import { getPaymentMethods } from "@/lib/commerce/payment-methods";
+import { getDeliverySlots, getGiftNoteTemplates, getPublicSiteSettings } from "@/lib/data/settings";
 import { getIyzicoConfig } from "@/lib/iyzico";
-import { getDeliverySlots } from "@/lib/data/settings";
+import { prisma } from "@/lib/prisma";
 
-export const metadata = {
-  title: "Güvenli Ödeme & Teslimat | Florist Commerce",
+export const metadata: Metadata = { title: "Teslimat ve ödeme", robots: { index: false } };
+
+// Ödeme dönüşünde iyzico callback'inin eklediği hata kodları
+const PAYMENT_ERRORS: Record<string, string> = {
+  "odeme-basarisiz": "Ödeme tamamlanmadı ve kartınızdan çekim yapılmadı. Bilgileriniz duruyor, yeniden deneyebilirsiniz.",
+  "odeme-dogrulanamadi": "Ödemenizin sonucunu bankadan henüz alamadık. Tekrar denemeden önce birkaç dakika bekleyip e-postanızı ya da sipariş takibini kontrol edin.",
+  "odeme-bulunamadi": "Bu ödeme kaydını bulamadık. Siparişinizi yeniden oluşturabilirsiniz.",
 };
 
-export default async function CheckoutPage() {
-  const session = await auth();
-  if (!session?.user) {
-    redirect("/giris?callbackUrl=/checkout");
-  }
+export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ hata?: string }> }) {
+  const [session, settings, { hata }] = await Promise.all([auth(), getPublicSiteSettings(), searchParams]);
+  if (!session?.user && !settings.guestCheckoutEnabled) redirect("/giris?callbackUrl=/checkout");
 
-  const [zones, deliverySlots, iyzicoConfig] = await Promise.all([
-    prisma.deliveryZone.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" },
-    }),
+  const [slots, templates, iyzico, user] = await Promise.all([
     getDeliverySlots(),
+    getGiftNoteTemplates(),
     getIyzicoConfig(),
+    session?.user
+      ? prisma.user.findUnique({
+          where: { id: session.user.id },
+          include: { addresses: { orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] } },
+        })
+      : null,
   ]);
 
-  const zoneData = zones.map((z) => ({
-    id: z.id,
-    name: z.name,
-    districts: z.districts,
-    fee: Number(z.fee),
-    sameDayCutoffTime: z.sameDayCutoffTime,
-  }));
-
-  const slotsData = deliverySlots.map((s) => ({
-    value: `${s.startTime}-${s.endTime}`,
-    label: s.name,
-  }));
-
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900">
-          Güvenli Ödeme & Teslimat
-        </h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Alıcı, gönderici ve teslimat zamanı bilgilerinizi eksiksiz doldurarak siparişinizi tamamlayabilirsiniz.
-        </p>
-      </div>
-
+    <div className="container-shop py-8 lg:py-12">
+      <h1 className="mb-8 font-heading text-3xl font-semibold lg:text-4xl">Teslimat ve ödeme</h1>
       <CheckoutForm
-        zones={zoneData}
-        deliverySlots={slotsData}
-        iyzicoEnabled={iyzicoConfig.isConfigured}
+        slots={slots.map(({ id, name, startTime, endTime }) => ({ id, name, startTime, endTime }))}
+        templates={templates.map(({ category, title, message }) => ({ category, title, message }))}
+        paymentMethods={getPaymentMethods(iyzico.isConfigured, settings.bankTransferEnabled)}
+        customer={user && { name: user.name ?? "", phone: user.phone ?? "", email: user.email }}
+        addresses={(user?.addresses ?? []).map(({ id, title, fullName, phone, city, district, neighborhood, addressLine }) => ({
+          id, title, fullName, phone, city, district, neighborhood: neighborhood ?? "", addressLine,
+        }))}
+        paymentError={(hata && PAYMENT_ERRORS[hata]) || null}
+        seller={{ name: settings.legalName || settings.companyName, address: settings.address, phone: settings.phone, email: settings.email }}
       />
     </div>
   );

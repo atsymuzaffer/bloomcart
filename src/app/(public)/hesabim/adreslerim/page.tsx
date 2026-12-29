@@ -1,37 +1,21 @@
-import { auth } from "@/lib/auth";
+import type { Metadata } from "next";
+import { AccountShell } from "@/components/account/account-shell";
+import { AddressManager } from "@/components/account/address-manager";
+import { requireCustomer } from "@/lib/customer";
 import { prisma } from "@/lib/prisma";
-import { AddressList } from "@/components/account/address-list";
 
-export const metadata = {
-  title: "Adreslerim | Florist Commerce",
-};
+export const metadata: Metadata = { title: "Adreslerim", robots: { index: false } };
 
 export default async function AddressesPage() {
-  const session = await auth();
-
-  const addresses = session?.user
-    ? await prisma.address.findMany({
-        where: { userId: session.user.id },
-        orderBy: { createdAt: "desc" },
-      })
-    : [];
-
+  const { id: userId } = await requireCustomer("/hesabim/adreslerim");
+  const addresses = await prisma.address.findMany({ where: { userId }, orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }] });
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="mb-8 font-heading text-3xl font-semibold">Adreslerim</h1>
-      <AddressList
-        addresses={addresses.map((a) => ({
-          id: a.id,
-          title: a.title,
-          fullName: a.fullName,
-          phone: a.phone,
-          city: a.city,
-          district: a.district,
-          neighborhood: a.neighborhood ?? undefined,
-          addressLine: a.addressLine,
-          postalCode: a.postalCode ?? undefined,
+    <AccountShell title="Adreslerim" text="Sık çiçek gönderdiğiniz adresleri kaydedin, ödemede tek dokunuşla seçin.">
+      <AddressManager
+        addresses={addresses.map(({ id, title, fullName, phone, city, district, neighborhood, addressLine, isDefault }) => ({
+          id, title, fullName, phone, city, district, neighborhood: neighborhood ?? "", addressLine, isDefault,
         }))}
       />
-    </div>
+    </AccountShell>
   );
 }

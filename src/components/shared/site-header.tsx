@@ -2,570 +2,303 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useSession, signOut } from "next-auth/react";
-import {
-  List,
-  MapPin,
-  Phone,
-  ShieldCheck,
-  Flower,
-  CaretDown,
-  Gift,
-  Tag,
-} from "@phosphor-icons/react/ssr";
-import {
-  AnimatedHeart,
-  AnimatedCart,
-  AnimatedUser,
-  AnimatedTruck,
-  AnimatedBell,
-} from "@/components/ui/animated-icons";
-import { Button } from "@/components/ui/button";
+import { usePathname } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
+import { CaretDown, Heart, List, MapPin, Package, Phone, ShoppingBag, User } from "@phosphor-icons/react/ssr";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CartSheet } from "@/components/cart/cart-sheet";
-import { LiveSearch } from "@/components/shared/live-search";
+import { Brand } from "@/components/shared/brand";
 import { DistrictSelectorModal } from "@/components/shared/district-selector-modal";
+import { useFavorites } from "@/components/shared/favorites-provider";
+import { LiveSearch } from "@/components/shared/live-search";
+import { MobileTabBar } from "@/components/shared/mobile-tab-bar";
 import { QuickViewModal } from "@/components/shared/quick-view-modal";
+import { useMounted } from "@/hooks/use-mounted";
+import { clearClientData } from "@/lib/client-data";
+import { cn } from "@/lib/utils";
 import { useCartCount, useCartStore } from "@/store/cart-store";
 import { useUIStore } from "@/store/ui-store";
-import { useFavorites } from "@/components/shared/favorites-provider";
-import { cn } from "@/lib/utils";
-import { MegaMenu, TopCategoryMenu, OccasionsDropdownMenu } from "./mega-menu";
+import type { NavLink } from "@/types/nav";
+import type { PublicSiteSettings } from "@/types/settings";
 
-export interface NavCategory {
-  name: string;
-  slug: string;
-  showInMainNav?: boolean;
-  children?: NavCategory[];
-}
+const ACCOUNT_LINKS = [
+  { href: "/hesabim/siparislerim", label: "Siparişlerim" },
+  { href: "/hesabim/adreslerim", label: "Adreslerim" },
+  { href: "/hesabim/kuponlar", label: "Kuponlarım" },
+  { href: "/hatirlatici", label: "Hatırlatıcılarım" },
+  { href: "/hesabim/degerlendirmeler", label: "Değerlendirmelerim" },
+  { href: "/hesabim/mesajlar", label: "Mesajlarım" },
+  { href: "/hesabim/uyelik-bilgileri", label: "Üyelik bilgilerim" },
+];
 
-export interface NavigationItemData {
-  id?: string;
-  label: string;
-  href: string;
-  badgeText?: string | null;
-  isActive?: boolean;
-  isMegaMenu?: boolean;
-}
-
-export interface HeaderSettings {
-  siteName?: string;
-  logoUrl?: string | null;
-  phone?: string;
-  announcementText?: string | null;
-  announcementActive?: boolean;
-  announcementUrl?: string | null;
-}
-
-export function SiteHeader({
-  categories = [],
-  settings,
-  navigationItems = [],
-  deliveryZones = [],
-}: {
-  categories?: NavCategory[];
-  settings?: HeaderSettings | null;
-  navigationItems?: NavigationItemData[];
-  deliveryZones?: any[];
-}) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+export function SiteHeader({ settings, nav }: { settings: PublicSiteSettings; nav: NavLink[] }) {
+  const pathname = usePathname();
+  const mounted = useMounted();
+  const [menuOpen, setMenuOpen] = useState(false);
   const cartCount = useCartCount();
   const openCart = useCartStore((s) => s.openCart);
-  const [mounted, setMounted] = useState(false);
   const openDistrictModal = useUIStore((s) => s.openDistrictModal);
-  
-  // Safe store reads to prevent hydration mismatch
-  const selectedCity = useUIStore((s) => s.selectedCity);
-  const selectedDistrict = useUIStore((s) => s.selectedDistrict);
-  const { favorites: userFavorites, mounted: favMounted } = useFavorites();
-  
-  const displayCity = mounted ? selectedCity : "İstanbul";
-  const displayDistrict = mounted ? selectedDistrict : "Kadıköy";
-  const favoritesCount = (mounted && favMounted) ? userFavorites.length : 0;
-
+  const city = useUIStore((s) => s.city);
+  const district = useUIStore((s) => s.district);
+  const { favorites } = useFavorites();
   const { data: session } = useSession();
+  const isStaff = session?.user?.role === "ADMIN" || session?.user?.role === "STAFF";
+  const location = mounted && district ? `${district}, ${city}` : null;
+  const visibleCartCount = mounted ? cartCount : 0;
 
-  useEffect(() => {
-    setMounted(true);
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const showAnnouncement = settings?.announcementActive !== false && settings?.announcementText;
-  const navList = navigationItems.length > 0
-    ? navigationItems
-    : [
-        { href: "/kategori/tum-cicekler", label: "Tüm Çiçekler" },
-        { href: "/kategori/guller", label: "Güller" },
-        { href: "/kategori/orkide", label: "Orkideler" },
-        { href: "/kategori/cicek-buketleri", label: "Taze Buketler" },
-        { href: "/siparis-takip", label: "Sipariş Takibi" },
-        { href: "/hatirlatici", label: "Özel Gün Hatırlatıcı" },
-      ];
-
-  const flowerCategories = categories.filter((c) => c.slug !== "gonderim-amaci");
-  const occasionCategory = categories.find((c) => c.slug === "gonderim-amaci");
-  const occasions = occasionCategory?.children || [];
+  const handleSignOut = () => {
+    clearClientData();
+    signOut({ callbackUrl: "/" });
+  };
 
   return (
     <>
-      {/* 1. Üst Duyuru & İletişim Barı */}
-      {showAnnouncement && (
-        <div className="bg-[#e8f6e9] text-emerald-950 text-[11px] sm:text-xs py-2 px-4 border-b border-emerald-100">
-          <div className="mx-auto max-w-7xl flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2 overflow-hidden">
-              <span className="bg-emerald-600 text-white font-bold px-2 py-0.5 rounded text-[10px] shrink-0 tracking-wide uppercase">
-                Duyuru
-              </span>
-              {settings?.announcementUrl ? (
-                <Link href={settings.announcementUrl} className="truncate hover:underline text-emerald-900 font-medium">
-                  {settings.announcementText}
-                </Link>
-              ) : (
-                <span className="truncate text-emerald-900 font-medium">{settings?.announcementText}</span>
-              )}
-            </div>
-            <div className="hidden md:flex items-center gap-4 shrink-0 text-[11px] font-medium">
-              <Link href="/siparis-takip" className="hover:text-emerald-700 flex items-center gap-1.5 transition-colors">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Sipariş Takibi</span>
+      <a
+        href="#icerik"
+        className="sr-only z-50 rounded-full bg-primary px-5 py-3 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        İçeriğe geç
+      </a>
+
+      <div className="bg-emerald-900 text-sm text-white">
+        <div className="container-shop flex min-h-9 items-center justify-center gap-6 py-1.5 md:justify-between">
+          {settings.announcementActive && settings.announcementText ? (
+            settings.announcementUrl ? (
+              <Link href={settings.announcementUrl} className="text-center underline-offset-4 hover:underline">
+                {settings.announcementText}
               </Link>
-              <span className="text-emerald-200">|</span>
-              <a href={`tel:${settings?.phone || "+15550000000"}`} className="hover:text-emerald-700 flex items-center gap-1.5 transition-colors font-bold">
-                <Phone className="h-3.5 w-3.5" />
-                <span>{settings?.phone || "+1 (555) 000-0000"}</span>
-              </a>
-            </div>
+            ) : (
+              <span className="text-center">{settings.announcementText}</span>
+            )
+          ) : (
+            <span className="hidden md:block" />
+          )}
+          <div className="hidden shrink-0 items-center gap-6 md:flex">
+            <Link href="/siparis-takip" className="flex items-center gap-1.5 underline-offset-4 hover:underline">
+              <Package className="size-4" /> Sipariş takibi
+            </Link>
+            <a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1.5 underline-offset-4 hover:underline">
+              <Phone className="size-4" /> {settings.phone}
+            </a>
           </div>
         </div>
-      )}
+      </div>
 
-      {/* 2. Ana Header & Navigasyon */}
-      <header
-        className={cn(
-          "sticky top-0 z-40 w-full transition-all duration-200 border-b",
-          scrolled
-            ? "border-slate-200/90 bg-white/98 backdrop-blur-md shadow-xs"
-            : "border-slate-200 bg-white"
-        )}
-      >
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          {/* Sol: Logo & İlçe Seçici */}
-          <div className="flex items-center gap-5">
-            <Link href="/" className="flex items-center group">
-              {settings?.logoUrl ? (
-                <img
-                  src={settings.logoUrl}
-                  alt={settings.siteName || "Florist Commerce"}
-                  className="h-10 w-auto object-contain"
-                />
-              ) : (
-                <span className="text-xl sm:text-2xl font-black tracking-tighter text-emerald-800 flex items-center gap-1.5">
-                  <Flower className="h-6 w-6 sm:h-8 sm:w-8 text-rose-500" weight="fill" />
-                  Florist Commerce
-                </span>
-              )}
-            </Link>
+      <header className="sticky top-0 z-40 border-b border-border bg-white">
+        <div className="container-shop flex h-16 items-center gap-3 lg:h-20 lg:gap-6">
+          <button
+            type="button"
+            className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-secondary lg:hidden"
+            aria-label="Menüyü aç"
+            onClick={() => setMenuOpen(true)}
+          >
+            <List className="size-6" />
+          </button>
 
-            <button
-              type="button"
-              onClick={openDistrictModal}
-              className={`hidden xl:flex items-center gap-2.5 px-3.5 py-2 rounded-xl border transition-all text-left group cursor-pointer ${
-                mounted && selectedDistrict
-                  ? "border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 text-slate-900 shadow-2xs"
-                  : "border-slate-300 bg-white hover:bg-slate-50 text-slate-900 shadow-2xs"
-              }`}
-            >
-              <MapPin className="h-5 w-5 text-emerald-600 shrink-0 transition-transform group-hover:scale-110" weight={mounted && selectedDistrict ? "fill" : "bold"} />
-              <div className="flex flex-col leading-none">
-                <span className="text-[10px] text-slate-500 font-medium">Teslimat Adresi:</span>
-                <span className="font-bold text-xs text-slate-900 mt-0.5">
-                  {mounted && selectedDistrict ? `${selectedCity} / ${selectedDistrict}` : "Adres Ekleyiniz"}
-                </span>
-              </div>
-            </button>
-          </div>
+          <Link href="/" className="shrink-0" aria-label={`${settings.siteName}, ana sayfa`}>
+            <Brand name={settings.siteName} logoUrl={settings.logoUrl} />
+          </Link>
 
-          {/* Orta: Canlı Arama Çubuğu */}
-          <div className="hidden md:flex flex-1 max-w-md mx-4">
+          <div className="hidden flex-1 md:block">
             <LiveSearch />
           </div>
 
-          {/* Sağ: Aksiyonlar (Hesap, Favoriler, Sepet, Mobil Menü) */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="xl:hidden text-slate-700"
+          <div className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
               onClick={openDistrictModal}
-              aria-label="Teslimat yeri seç"
+              className="hidden max-w-52 items-center gap-2 rounded-full px-3 py-2 text-left text-sm hover:bg-secondary xl:flex"
             >
-              <MapPin className="h-5 w-5 text-emerald-700" />
-            </Button>
-
-            <Link 
-              href="/favoriler"
-              className="al-icon-wrapper hidden md:flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-rose-600 hover:bg-slate-50 px-2.5 py-2 rounded-xl transition-colors group"
-            >
-              <div className="relative flex items-center justify-center">
-                <AnimatedHeart 
-                  size={20}
-                  color={favoritesCount > 0 ? "#e11d48" : "currentColor"}
-                  style={favoritesCount > 0 ? { fill: "#e11d48", fillOpacity: 0.2 } : {}}
-                  className="transition-transform group-hover:scale-110"
-                />
-                {favoritesCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-black text-white shadow-xs border border-white leading-none">
-                    {favoritesCount}
-                  </span>
-                )}
-              </div>
-              <span>Favorilerim</span>
-            </Link>
-
-            <Link 
-              href="/hesabim/siparislerim"
-              className="al-icon-wrapper hidden md:flex items-center gap-1.5 text-sm font-bold text-slate-700 hover:text-emerald-700 hover:bg-slate-50 px-2 py-2 rounded-md transition-colors"
-            >
-              <AnimatedTruck size={20} />
-              <span>Siparişlerim</span>
-            </Link>
+              <MapPin className="size-5 shrink-0 text-primary" weight={location ? "fill" : "regular"} />
+              <span className="min-w-0">
+                <span className="block text-xs text-muted-foreground">Teslimat yeri</span>
+                <span className="block truncate font-semibold">{location ?? "İlçe seçin"}</span>
+              </span>
+            </button>
 
             {session?.user ? (
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="al-icon-wrapper hidden md:flex items-center gap-1.5 text-sm font-bold text-blue-600 hover:text-blue-700 hover:bg-slate-50 px-2 py-2 rounded-md transition-colors outline-none cursor-pointer">
-                    <AnimatedUser size={20} />
-                    <span>Hesabım</span>
-                    <CaretDown className="h-3 w-3" />
-                  </button>
+                <DropdownMenuTrigger className="hidden items-center gap-2 rounded-full px-3 py-2.5 text-sm font-semibold hover:bg-secondary lg:flex">
+                  <User className="size-5" /> Hesabım <CaretDown className="size-3" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52 rounded-xl shadow-xl p-2">
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link href="/hesabim/siparislerim" className="py-2">Siparişlerim</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link href="/hesabim/kuponlar" className="py-2">Kuponlarım</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link href="/hesabim/degerlendirmeler" className="py-2">Değerlendirmelerim</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link href="/favoriler" className="py-2">Favorilerim</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link href="/hatirlatici" className="py-2">Hatırlatma Servisi</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link href="/hesabim/uyelik-bilgileri" className="py-2">Üyelik Bilgilerim</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link href="/hesabim/adreslerim" className="py-2">Kayıtlı Adreslerim</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="cursor-pointer">
-                    <Link href="/hesabim/mesajlar" className="py-2">Mesaj ve Taleplerim</Link>
-                  </DropdownMenuItem>
-                  {(session.user.role === "ADMIN" || session.user.role === "STAFF") && (
-                    <DropdownMenuItem asChild className="cursor-pointer">
-                      <Link href="/admin" className="py-2 font-bold text-emerald-700">Yönetim Paneli</Link>
+                <DropdownMenuContent align="end" className="w-60 p-2">
+                  {ACCOUNT_LINKS.map((link) => (
+                    <DropdownMenuItem key={link.href} asChild>
+                      <Link href={link.href} className="cursor-pointer px-3 py-2">{link.label}</Link>
+                    </DropdownMenuItem>
+                  ))}
+                  {isStaff && (
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin" className="cursor-pointer px-3 py-2 font-semibold text-primary">Yönetim paneli</Link>
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem
-                    onClick={async () => {
-                      useCartStore.getState().clear();
-                      useUIStore.getState().clearFavorites();
-                      try {
-                        localStorage.removeItem("cicek-sepeti");
-                        localStorage.removeItem("florist-commerce:guest:ui");
-                      } catch (e) {}
-                      await signOut({ callbackUrl: "/" });
-                    }}
-                    className="text-rose-600 cursor-pointer py-2 border-t mt-1"
-                  >
-                    Çıkış Yap
-                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={handleSignOut} className="cursor-pointer px-3 py-2">Çıkış yap</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Link 
-                href="/giris"
-                className="al-icon-wrapper hidden md:flex items-center gap-1.5 text-sm font-bold text-blue-600 hover:text-blue-700 hover:bg-slate-50 px-2 py-2 rounded-md transition-colors outline-none"
-              >
-                <AnimatedUser size={20} />
-                <span>Hesabım</span>
-                <CaretDown className="h-3 w-3" />
+              <Link href="/giris" className="hidden items-center gap-2 rounded-full px-3 py-2.5 text-sm font-semibold hover:bg-secondary lg:flex">
+                <User className="size-5" /> Giriş yap
               </Link>
             )}
 
-            <div className="relative ml-2 inline-flex items-center shrink-0">
-              <button
-                type="button"
-                onClick={openCart}
-                aria-label={`Sepetim, ${cartCount} ürün`}
-                style={{
-                  backgroundColor: "#51b549",
-                  width: "56px",
-                  height: "40px",
-                  minWidth: "56px",
-                  minHeight: "40px",
-                }}
-                className="al-icon-wrapper flex shrink-0 items-center justify-center rounded-xl text-white shadow-xs hover:brightness-95 transition-all cursor-pointer"
-              >
-                <AnimatedCart size={20} color="#ffffff" />
-              </button>
-              {cartCount > 0 && (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "-6px",
-                    right: "-6px",
-                    backgroundColor: "#d32f2f",
-                    color: "#ffffff",
-                  }}
-                  className="pointer-events-none z-30 flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[10px] font-black shadow-md border-2 border-white leading-none shrink-0"
-                >
-                  {cartCount}
-                </span>
-              )}
-            </div>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden text-slate-700 rounded-xl"
-              aria-label="Menüyü aç"
-              onClick={() => setMobileOpen(true)}
-            >
-              <List className="h-6 w-6" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Alt Kısım: Kategori Linkleri Barı (Desktop) */}
-        <div className="hidden lg:block border-t border-slate-200/80 bg-slate-50/90 px-4 sm:px-6 lg:px-8 relative shadow-2xs">
-          <div className="mx-auto flex h-11 max-w-7xl items-center justify-between">
-            <nav className="flex items-center justify-between w-full min-w-0 py-1 gap-1 lg:gap-1.5 xl:gap-2">
-              {/* 1. Kategoriler Mega Menü (Aktif ise göster) */}
-              {(() => {
-                const megaItem = navigationItems.find(
-                  (i) => i.isMegaMenu || i.href === "/kategori/tum-cicekler" || i.label === "Kategoriler"
-                );
-                const showMega = navigationItems.length > 0 ? Boolean(megaItem && megaItem.isActive !== false) : true;
-                return showMega ? <MegaMenu categories={flowerCategories} /> : null;
-              })()}
-
-              {/* 2. Özel Menü Bağlantıları */}
-              {navigationItems.length > 0
-                ? navigationItems
-                    .filter((item) => {
-                      const isSys =
-                        item.isMegaMenu ||
-                        item.href === "/kategori/tum-cicekler" ||
-                        item.label === "Kategoriler" ||
-                        item.href === "/indirimdekiler" ||
-                        item.label === "İndirimdekiler";
-                      return !isSys && (item.isActive ?? true);
-                    })
-                    .map((item) => {
-                      const cleanSlug = item.href.replace("/kategori/", "").replace("/", "");
-                      const matchedCategory = categories.find(
-                        (c) => c.slug === cleanSlug || `/kategori/${c.slug}` === item.href
-                      );
-
-                      if (matchedCategory && matchedCategory.children && matchedCategory.children.length > 0) {
-                        return (
-                          <TopCategoryMenu
-                            key={item.id || item.href}
-                            category={matchedCategory}
-                            label={item.label}
-                            href={item.href}
-                          />
-                        );
-                      }
-
-                      return (
-                        <Link
-                          key={item.id || item.href}
-                          href={item.href}
-                          className="px-2 py-1 xl:px-2.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-emerald-800 hover:bg-slate-100/90 transition-all flex items-center gap-1 whitespace-nowrap shrink-0"
-                        >
-                          {item.label}
-                        </Link>
-                      );
-                    })
-                : flowerCategories
-                    .filter((c) => c.showInMainNav)
-                    .map((category) => (
-                      <TopCategoryMenu key={category.slug} category={category} />
-                    ))}
-
-              {/* Gönderim Amacı Menüsü (Eğer yönetim panelindeki listede yoksa fallback olarak ekle) */}
-              {!navigationItems.some((item) => item.href.includes("gonderim-amaci")) && occasions.length > 0 && (
-                <OccasionsDropdownMenu occasions={occasions} />
-              )}
-
-              {/* 3. İndirimdekiler Fırsat Menü Butonu (Aktif ise göster) */}
-              {(() => {
-                const discountItem = navigationItems.find(
-                  (i) => i.href === "/indirimdekiler" || i.label === "İndirimdekiler"
-                );
-                const showDiscount = navigationItems.length > 0 ? Boolean(discountItem && discountItem.isActive !== false) : true;
-                return showDiscount ? (
-                  <Link
-                    href="/indirimdekiler"
-                    className="px-2.5 py-1 rounded-xl text-xs font-bold text-rose-700 bg-rose-50/80 hover:bg-rose-100 hover:text-rose-800 border border-rose-200/80 transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs group"
-                  >
-                    <Tag className="h-3.5 w-3.5 text-rose-600 group-hover:scale-110 transition-transform" weight="fill" />
-                    <span>İndirimdekiler</span>
-                    <span className="text-[10px] bg-rose-600 text-white px-1.5 py-0.2 rounded-md">Fırsat</span>
-                  </Link>
-                ) : null;
-              })()}
-            </nav>
-          </div>
-        </div>
-
-        {/* Mobil Arama */}
-        <div className="p-3 md:hidden border-t border-slate-200 bg-slate-50">
-          <LiveSearch />
-        </div>
-      </header>
-
-      {/* Mobil Menü Çekmecesi */}
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-full max-w-xs overflow-y-auto">
-          <SheetHeader className="flex flex-row items-center justify-between pb-4 border-b">
-            <SheetTitle className="font-heading text-lg font-bold text-emerald-950">Florist Commerce</SheetTitle>
-          </SheetHeader>
-          <div className="flex flex-col gap-4 py-4">
+            <Link href="/favoriler" aria-label={`Favorilerim, ${favorites.length} ürün`} className="relative hidden size-11 place-items-center rounded-full hover:bg-secondary lg:grid">
+              <Heart className="size-6" />
+              {favorites.length > 0 && <CountBadge className="bg-accent" count={favorites.length} />}
+            </Link>
             <button
               type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                openDistrictModal();
-              }}
-              className="flex items-center gap-2 p-3 rounded-xl bg-slate-100 text-slate-900 text-xs font-semibold border border-slate-200"
+              onClick={openCart}
+              aria-label={`Sepetim, ${visibleCartCount} ürün`}
+              className="relative grid size-11 place-items-center rounded-full hover:bg-secondary"
             >
-              <MapPin className="h-4 w-4 text-emerald-700 shrink-0" />
-              <span className="truncate">Teslimat: {displayCity} / {displayDistrict}</span>
+              <ShoppingBag className="size-6" />
+              {visibleCartCount > 0 && <CountBadge className="bg-primary" count={visibleCartCount} />}
             </button>
-
-            {/* 1. Çiçek Kategorileri */}
-            <div className="space-y-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-2 flex items-center gap-1.5 mb-1.5">
-                <Flower className="h-3.5 w-3.5 text-emerald-700" />
-                <span>Çiçek Kategorileri</span>
-              </p>
-              {flowerCategories.map((category) => (
-                <div key={category.slug} className="mb-1">
-                  {category.children && category.children.length > 0 ? (
-                    <details className="group">
-                      <summary className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold hover:bg-slate-100 text-slate-800 list-none [&::-webkit-details-marker]:hidden">
-                        <span>{category.name}</span>
-                        <CaretDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180 text-slate-400" />
-                      </summary>
-                      <div className="pl-4 pr-2 pb-2 pt-1 flex flex-col gap-1 border-l-2 border-emerald-100 ml-4 mt-1 max-h-52 overflow-y-auto">
-                        <Link
-                          href={`/kategori/${category.slug}`}
-                          onClick={() => setMobileOpen(false)}
-                          className="text-xs font-bold text-emerald-700 py-1 hover:underline"
-                        >
-                          Tüm {category.name} Ürünleri
-                        </Link>
-                        {category.children.map((sub) => (
-                          <Link
-                            key={sub.slug}
-                            href={`/kategori/${sub.slug}`}
-                            onClick={() => setMobileOpen(false)}
-                            className="text-xs text-slate-600 py-1 hover:text-emerald-700 font-medium"
-                          >
-                            {sub.name}
-                          </Link>
-                        ))}
-                      </div>
-                    </details>
-                  ) : (
-                    <Link
-                      href={`/kategori/${category.slug}`}
-                      onClick={() => setMobileOpen(false)}
-                      className="block rounded-lg px-3 py-2 text-xs font-semibold hover:bg-slate-100 text-slate-800"
-                    >
-                      {category.name}
-                    </Link>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* 2. Gönderim Amacı */}
-            {occasions.length > 0 && (
-              <>
-                <div className="h-px bg-slate-200 my-1" />
-                <div className="space-y-1">
-                  <details className="group">
-                    <summary className="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-xs font-bold bg-purple-50/80 text-purple-900 border border-purple-200 list-none [&::-webkit-details-marker]:hidden">
-                      <span className="flex items-center gap-1.5">
-                        <Gift className="h-4 w-4 text-purple-600" />
-                        <span>Gönderim Amacı ({occasions.length})</span>
-                      </span>
-                      <CaretDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180 text-purple-600" />
-                    </summary>
-                    <div className="pl-3 pr-2 pb-2 pt-2 flex flex-col gap-1 border-l-2 border-purple-200 ml-3 mt-1 max-h-56 overflow-y-auto">
-                      {occasions.map((occ) => (
-                        <Link
-                          key={occ.slug}
-                          href={`/kategori/${occ.slug}`}
-                          onClick={() => setMobileOpen(false)}
-                          className="text-xs text-slate-700 py-1.5 px-2 rounded-lg hover:bg-purple-100/60 hover:text-purple-900 font-medium"
-                        >
-                          {occ.name}
-                        </Link>
-                      ))}
-                    </div>
-                  </details>
-                </div>
-              </>
-            )}
-
-            <div className="h-px bg-slate-200" />
-
-            {/* 3. Hızlı Menü */}
-            <div className="space-y-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-2">
-                Hızlı Menü
-              </p>
-              {navList.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium hover:bg-slate-100 text-slate-800"
-                >
-                  <span>{link.label}</span>
-                  {link.badgeText && (
-                    <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.5 rounded">
-                      {link.badgeText}
-                    </span>
-                  )}
-                </Link>
-              ))}
-            </div>
           </div>
+        </div>
+
+        <div className="container-shop pb-3 md:hidden">
+          <LiveSearch />
+        </div>
+
+        <nav aria-label="Kategoriler" className="hidden border-t border-border lg:block">
+          <ul className="container-shop flex items-center gap-1">
+            {nav.map((item) => (
+              <DesktopNavItem key={item.label} item={item} isActive={pathname === item.href} />
+            ))}
+          </ul>
+        </nav>
+      </header>
+
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="left" className="w-[86vw] gap-0 overflow-y-auto p-0 sm:max-w-sm">
+          <SheetHeader className="border-b border-border p-5">
+            <SheetTitle asChild>
+              <div><Brand name={settings.siteName} logoUrl={settings.mobileLogoUrl ?? settings.logoUrl} /></div>
+            </SheetTitle>
+          </SheetHeader>
+          <MobileMenu
+            nav={nav}
+            close={() => setMenuOpen(false)}
+            accountLinks={session?.user ? ACCOUNT_LINKS : null}
+            isStaff={isStaff}
+            onSignOut={handleSignOut}
+            location={location}
+            openLocation={openDistrictModal}
+          />
         </SheetContent>
       </Sheet>
 
       <CartSheet />
-      <DistrictSelectorModal deliveryZones={deliveryZones} />
+      <DistrictSelectorModal />
       <QuickViewModal />
+      <MobileTabBar openMenu={() => setMenuOpen(true)} cartCount={visibleCartCount} />
     </>
+  );
+}
+
+function CountBadge({ count, className }: { count: number; className: string }) {
+  return (
+    <span className={cn("absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold tabular-nums text-white", className)}>
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+function DesktopNavItem({ item, isActive }: { item: NavLink; isActive: boolean }) {
+  // Tıklanan bağlantıdan sonra açılır menü üzerinde fare kalsa da kapanır
+  const [closed, setClosed] = useState(false);
+  const hasNested = item.children.some((child) => child.children.length > 0);
+  return (
+    <li className="group relative" onMouseLeave={() => setClosed(false)}>
+      <Link
+        href={item.href}
+        aria-current={isActive ? "page" : undefined}
+        onClick={() => setClosed(true)}
+        className={cn(
+          "flex items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-3 py-3 text-[0.9375rem] font-medium first:pl-0 hover:border-primary",
+          item.highlight && "text-accent hover:border-accent",
+          isActive && "border-primary"
+        )}
+      >
+        {item.label}
+        {item.badge && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{item.badge}</span>}
+        {item.children.length > 0 && <CaretDown className="size-3 text-muted-foreground" />}
+      </Link>
+      {item.children.length > 0 && !closed && (
+        <div className="invisible absolute left-0 top-full z-50 pt-px opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+          <div className={cn("rounded-b-xl border border-t-0 border-border bg-white p-5 shadow-xl", hasNested ? "grid w-[44rem] grid-cols-3 gap-6" : "w-60")}>
+            {item.children.map((child) => (
+              <div key={child.href}>
+                <Link href={child.href} onClick={() => setClosed(true)} className={cn("block rounded-lg px-2 py-1.5 hover:bg-secondary", hasNested && "font-semibold")}>
+                  {child.label}
+                </Link>
+                {child.children.map((grandChild) => (
+                  <Link key={grandChild.href} href={grandChild.href} onClick={() => setClosed(true)} className="block rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground">
+                    {grandChild.label}
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function MobileMenu({
+  nav, close, accountLinks, isStaff, onSignOut, location, openLocation,
+}: {
+  nav: NavLink[];
+  close: () => void;
+  accountLinks: typeof ACCOUNT_LINKS | null;
+  isStaff: boolean;
+  onSignOut: () => void;
+  location: string | null;
+  openLocation: () => void;
+}) {
+  const pathname = usePathname();
+  useEffect(() => close, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps -- yalnızca sayfa değişince kapanmalı
+  const row = "flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-base hover:bg-secondary";
+  return (
+    <div className="p-3 pb-10">
+      <button type="button" className={cn(row, "mb-2 gap-3 bg-secondary")} onClick={() => { close(); openLocation(); }}>
+        <span className="flex items-center gap-2"><MapPin className="size-5 text-primary" /> {location ?? "Teslimat ilçesini seçin"}</span>
+        <span className="text-sm font-semibold text-primary">{location ? "Değiştir" : "Seç"}</span>
+      </button>
+      {nav.map((item) =>
+        item.children.length > 0 ? (
+          <details key={item.label} className="group/menu">
+            <summary className={cn(row, "cursor-pointer list-none font-semibold [&::-webkit-details-marker]:hidden")}>
+              {item.label} <CaretDown className="size-4 transition-transform group-open/menu:rotate-180" />
+            </summary>
+            <div className="ml-3 border-l border-border pl-2">
+              {item.children.map((child) => (
+                <Link key={child.href} href={child.href} onClick={close} className={row}>{child.label}</Link>
+              ))}
+            </div>
+          </details>
+        ) : (
+          <Link key={item.label} href={item.href} onClick={close} className={cn(row, "font-semibold", item.highlight && "text-accent")}>{item.label}</Link>
+        )
+      )}
+      <div className="my-3 border-t border-border" />
+      {(accountLinks ?? [{ href: "/giris", label: "Giriş yap" }, { href: "/kayit", label: "Üye ol" }]).map((link) => (
+        <Link key={link.href} href={link.href} onClick={close} className={row}>{link.label}</Link>
+      ))}
+      <Link href="/siparis-takip" onClick={close} className={row}>Sipariş takibi</Link>
+      <Link href="/iletisim" onClick={close} className={row}>İletişim</Link>
+      {isStaff && <Link href="/admin" onClick={close} className={cn(row, "font-semibold text-primary")}>Yönetim paneli</Link>}
+      {accountLinks && <button type="button" onClick={onSignOut} className={row}>Çıkış yap</button>}
+    </div>
   );
 }

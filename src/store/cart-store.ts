@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { VariantOption } from "@/lib/data/catalog";
 
 export interface CartItem {
   variantId: string;
@@ -10,13 +11,30 @@ export interface CartItem {
   image: string | null;
   quantity: number;
   customMessage?: string;
-  deliveryDate?: string;
+}
+
+/** Sipariş doğrulaması satır başına en fazla 20 adet kabul eder. */
+export const MAX_QUANTITY = 20;
+
+export function toCartItem(
+  product: { slug: string; name: string; image: string | null },
+  variant: VariantOption
+): Omit<CartItem, "quantity"> {
+  return {
+    variantId: variant.id,
+    productSlug: product.slug,
+    productName: product.name,
+    variantLabel: variant.label,
+    price: variant.price,
+    image: product.image,
+  };
 }
 
 interface CartState {
   items: CartItem[];
   isOpen: boolean;
-  addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
+  /** open: false ise sepet paneli açılmaz. */
+  addItem: (item: Omit<CartItem, "quantity">, quantity?: number, open?: boolean) => void;
   removeItem: (variantId: string) => void;
   updateQuantity: (variantId: string, quantity: number) => void;
   updateItem: (variantId: string, patch: Partial<CartItem>) => void;
@@ -30,20 +48,20 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       items: [],
       isOpen: false,
-      addItem: (item, quantity = 1) => {
+      addItem: (item, quantity = 1, open = true) => {
         const existing = get().items.find((i) => i.variantId === item.variantId);
         if (existing) {
           set({
             items: get().items.map((i) =>
               i.variantId === item.variantId
-                ? { ...i, quantity: i.quantity + quantity }
+                ? { ...i, ...item, quantity: Math.min(MAX_QUANTITY, i.quantity + quantity) }
                 : i
             ),
           });
         } else {
           set({ items: [...get().items, { ...item, quantity }] });
         }
-        set({ isOpen: true });
+        if (open) set({ isOpen: true });
       },
       removeItem: (variantId) =>
         set({ items: get().items.filter((i) => i.variantId !== variantId) }),
@@ -54,7 +72,7 @@ export const useCartStore = create<CartState>()(
         }
         set({
           items: get().items.map((i) =>
-            i.variantId === variantId ? { ...i, quantity } : i
+            i.variantId === variantId ? { ...i, quantity: Math.min(MAX_QUANTITY, quantity) } : i
           ),
         });
       },

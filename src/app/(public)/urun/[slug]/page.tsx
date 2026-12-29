@@ -1,211 +1,113 @@
-import { siteUrl } from "@/lib/site";
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getProductBySlug, getRelatedProducts } from "@/lib/data/catalog";
+import { notFound } from "next/navigation";
+import { SectionHeading } from "@/components/home/section-heading";
 import { ProductDetail } from "@/components/product/product-detail";
-import { ProductGrid } from "@/components/shared/product-grid";
-import type { ProductCardData } from "@/components/shared/product-card";
-import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { ProductJsonLd } from "@/components/seo/json-ld";
+import { Breadcrumb } from "@/components/shared/breadcrumb";
+import { ProductGrid } from "@/components/shared/product-card";
+import { Rating } from "@/components/shared/rating";
+import { getAddonsForProduct, getProductBySlug, getRelatedProducts, maskName, toVariantOption } from "@/lib/data/catalog";
+import { formatDate } from "@/lib/format";
 
-import { ProductJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld";
-
-export async function generateMetadata({
-  params,
-}: {
+interface Props {
   params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const product = await getProductBySlug(slug);
-  if (!product) return {};
+}
 
-  const title = product.seoTitle ?? `${product.name} | Florist Commerce`;
-  const description = product.seoDescription ?? product.description;
-  const mainImage = product.images[0]?.url;
-
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const product = await getProductBySlug((await params).slug);
+  if (!product || !product.isActive) return {};
+  const description = product.seoDescription || product.description.slice(0, 160);
+  const title = product.seoTitle || product.name;
   return {
     title,
     description,
-    openGraph: {
-      title,
-      description,
-      type: "website",
-      images: mainImage ? [{ url: mainImage, alt: product.name }] : [],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: mainImage ? [mainImage] : [],
-    },
+    alternates: { canonical: `/urun/${product.slug}` },
+    openGraph: { title, description, images: product.images.slice(0, 1).map((image) => image.url) },
   };
 }
 
-export default async function ProductPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const product = await getProductBySlug(slug);
-  if (!product || !product.isActive) notFound();
+export default async function ProductPage({ params }: Props) {
+  const product = await getProductBySlug((await params).slug);
+  if (!product || !product.isActive || product.variants.length === 0) notFound();
 
-  const session = await auth();
-  const favorite = session?.user
-    ? await prisma.wishlistItem.findUnique({
-        where: { userId_productId: { userId: session.user.id, productId: product.id } },
-      })
-    : null;
-
-  const related = await getRelatedProducts(product.categoryId, product.id, 4);
-  const relatedCards: ProductCardData[] = related
-    .filter((p) => p.variants.length > 0)
-    .map((p) => ({
-      slug: p.slug,
-      name: p.name,
-      price: Number(p.variants[0].price),
-      compareAtPrice: p.compareAtPrice ? Number(p.compareAtPrice) : null,
-      image: p.images[0]?.url ?? null,
-      variantId: p.variants[0].id,
-      variantLabel: p.variants[0].label ?? p.variants[0].size,
-    }));
-
-  // Kategori ağacı üst ebeveynlerini (ancestors) bul
-  const categoryIds = [product.categoryId];
-  let currentCatId: string | null = product.categoryId;
-  while (currentCatId) {
-    const parentCat: { parentId: string | null } | null = await prisma.category.findUnique({
-      where: { id: currentCatId },
-      select: { parentId: true },
-    });
-    if (parentCat?.parentId) {
-      categoryIds.push(parentCat.parentId);
-      currentCatId = parentCat.parentId;
-    } else {
-      currentCatId = null;
-    }
-  }
-
-  // Akıllı Kapsam Sorgusu:
-  // 1. Tüm sitede geçerli (ALL) olanlar
-  // 2. Bu ürünün kategorisine veya herhangi bir üst ebeveyn kategorisine atanmış olanlar (CATEGORY)
-  // 3. Doğrudan bu ürüne özel atanmış olanlar (PRODUCT)
-  const matchingAddons = await prisma.addon.findMany({
-    where: {
-      isActive: true,
-      OR: [
-        { targetType: "ALL" },
-        {
-          targetType: "CATEGORY",
-          categories: {
-            some: {
-              categoryId: { in: categoryIds },
-            },
-          },
-        },
-        {
-          targetType: "PRODUCT",
-          products: {
-            some: {
-              productId: product.id,
-            },
-          },
-        },
-      ],
-    },
-    orderBy: { createdAt: "asc" },
-  });
-
-  const addons = matchingAddons.map((a) => ({
-    id: a.id,
-    name: a.name,
-    price: Number(a.price),
-    image: a.image,
-  }));
-
-  const baseUrl = siteUrl;
-  const mainPrice = product.variants[0] ? Number(product.variants[0].price) : Number(product.basePrice);
+  const { category } = product;
+  const path = [category.parent?.parent, category.parent, category].filter((c) => !!c);
+  const [addons, related] = await Promise.all([
+    getAddonsForProduct(product.id, path.map((c) => c.id)),
+    getRelatedProducts(product.categoryId, product.id),
+  ]);
+  const variants = product.variants.map(toVariantOption);
 
   return (
-    <>
+    <div className="container-shop">
       <ProductJsonLd
         name={product.name}
         description={product.description}
-        images={product.images.map((i) => i.url)}
-        price={mainPrice}
-        sku={product.sku || product.variants[0]?.sku}
-        url={`${baseUrl}/urun/${product.slug}`}
-        ratingValue={Number(product.avgRating)}
+        images={product.images.map((image) => image.url)}
+        prices={variants.map((v) => v.price)}
+        sku={product.sku}
+        slug={product.slug}
+        rating={Number(product.avgRating)}
         reviewCount={product.reviewCount}
-        inStock={product.variants.some((v) => v.stock > 0)}
+        inStock={variants.some((v) => v.stock > 0)}
       />
-      <BreadcrumbJsonLd
-        items={[
-          { name: "Ana Sayfa", url: baseUrl },
-          { name: product.category.name, url: `${baseUrl}/kategori/${product.category.slug}` },
-          { name: product.name, url: `${baseUrl}/urun/${product.slug}` },
-        ]}
-      />
+      <Breadcrumb items={[...path.map((c) => ({ name: c.name, href: `/kategori/${c.slug}` })), { name: product.name, href: `/urun/${product.slug}` }]} />
       <ProductDetail
+        key={product.id}
         product={{
-          id: product.id,
           slug: product.slug,
           name: product.name,
           description: product.description,
           compareAtPrice: product.compareAtPrice ? Number(product.compareAtPrice) : null,
-          careInstructions: product.careInstructions,
-          images: product.images.map((img) => ({ url: img.url, alt: img.alt })),
-          variants: product.variants.map((v) => ({
-            id: v.id,
-            label: v.label ?? v.size,
-            price: Number(v.price),
-            stock: v.stock,
-            includesVase: v.includesVase,
-          })),
-          avgRating: Number(product.avgRating),
+          images: product.images.map(({ url, alt }) => ({ url, alt })),
+          variants,
+          rating: Number(product.avgRating),
           reviewCount: product.reviewCount,
-          categoryName: product.category.name,
-          isFavorited: Boolean(favorite),
-          isAuthenticated: Boolean(session?.user),
           addons,
         }}
       />
 
+      <div className="mt-16 grid gap-10 border-t border-border pt-10 lg:grid-cols-2 lg:gap-14">
+        <section>
+          <h2 className="font-heading text-2xl font-semibold">Bakımı</h2>
+          <p className="mt-3 max-w-prose whitespace-pre-line text-lg leading-relaxed text-slate-700">
+            {product.careInstructions || "Çiçeklerinizi serin bir yerde, doğrudan güneşten uzak tutun ve suyunu düzenli değiştirin."}
+          </p>
+        </section>
+        <section>
+          <h2 className="font-heading text-2xl font-semibold">Bilmeniz gerekenler</h2>
+          <ul className="mt-3 max-w-prose list-disc space-y-2 pl-5 text-lg leading-relaxed text-slate-700">
+            <li>Çiçekler doğal olduğu için renk ve açılma durumu görselden küçük farklar gösterebilir.</li>
+            <li>Siparişten sonra 15 dakika içinde kart notunuzu değiştirebilirsiniz.</li>
+            <li>Teslimatın her adımını sipariş takip sayfasından izleyebilirsiniz.</li>
+          </ul>
+        </section>
+      </div>
+
       {product.reviews.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-          <h2 className="mb-6 font-heading text-2xl font-semibold">
-            Müşteri Yorumları
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {product.reviews.map((review) => (
-              <div key={review.id} className="rounded-2xl border border-border/60 p-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">
-                    {review.user.name ?? "Anonim"}
-                  </p>
-                  <span className="text-sm text-gold">{"★".repeat(review.rating)}</span>
-                </div>
-                {review.comment && (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {review.comment}
-                  </p>
-                )}
-              </div>
-            ))}
+        <section id="yorumlar" className="mt-16 scroll-mt-40 border-t border-border pt-10">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <h2 className="font-heading text-2xl font-semibold">Alanların yorumları</h2>
+            <Rating value={Number(product.avgRating)} count={product.reviewCount} />
           </div>
+          <ul className="mt-6 grid gap-8 md:grid-cols-2">
+            {product.reviews.map((review) => (
+              <li key={review.id}>
+                <Rating value={review.rating} />
+                {review.comment && <p className="mt-2 text-lg leading-relaxed">{review.comment}</p>}
+                <p className="mt-2 text-muted-foreground">{maskName(review.user.name)}, {formatDate(review.createdAt)}</p>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
-      {relatedCards.length > 0 && (
-        <section className="bg-secondary/30 py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <h2 className="mb-6 font-heading text-2xl font-semibold">
-              Benzer Ürünler
-            </h2>
-            <ProductGrid products={relatedCards} />
-          </div>
+      {related.length > 0 && (
+        <section className="mt-16">
+          <SectionHeading title="Bunlara da bakın" href={`/kategori/${category.slug}`} />
+          <ProductGrid products={related} />
         </section>
       )}
-    </>
+    </div>
   );
 }

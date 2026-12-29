@@ -1,113 +1,31 @@
-import { siteUrl } from "@/lib/site";
 import type { MetadataRoute } from "next";
+import { OCCASION_ROOT } from "@/lib/data/catalog";
 import { prisma } from "@/lib/prisma";
+import { siteUrl } from "@/lib/site";
+
+// İçerik veritabanından gelir; derleme anında sabitlenirse yeni ürünler görünmez
+export const dynamic = "force-dynamic";
+
+const STATIC_PATHS = [
+  "", "/cicekler", "/indirimdekiler", "/blog", "/hakkimizda", "/iletisim", "/sss", "/kurumsal", "/siparis-takip",
+  "/iptal-iade", "/mesafeli-satis-sozlesmesi", "/gizlilik-politikasi", "/kullanim-sartlari", "/cerez-politikasi",
+];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = siteUrl;
-
-  let products: { slug: string; updatedAt: Date }[] = [];
-  let categories: { slug: string; updatedAt: Date }[] = [];
-  let blogPosts: { slug: string; updatedAt: Date }[] = [];
-  let cmsPages: { slug: string; updatedAt: Date }[] = [];
-
-  try {
-    const [p, c, b, cp] = await Promise.all([
-      prisma.product.findMany({
-        where: { isActive: true },
-        select: { slug: true, updatedAt: true },
-      }),
-      prisma.category.findMany({
-        select: { slug: true, updatedAt: true },
-      }),
-      prisma.blogPost.findMany({
-        where: { isPublished: true },
-        select: { slug: true, updatedAt: true },
-      }),
-      prisma.page.findMany({
-        where: { isPublished: true },
-        select: { slug: true, updatedAt: true },
-      }),
-    ]);
-    products = p;
-    categories = c;
-    blogPosts = b;
-    cmsPages = cp;
-  } catch (error) {
-    console.error("Sitemap generation database fetch error:", error);
-  }
-
-  const staticRoutes: MetadataRoute.Sitemap = [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}/kategori/tum-cicekler`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/hakkimizda`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/iletisim`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/sss`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-  ];
-
-  const categoryRoutes: MetadataRoute.Sitemap = categories.map((cat) => ({
-    url: `${baseUrl}/kategori/${cat.slug}`,
-    lastModified: cat.updatedAt,
-    changeFrequency: "daily",
-    priority: 0.8,
-  }));
-
-  const productRoutes: MetadataRoute.Sitemap = products.map((prod) => ({
-    url: `${baseUrl}/urun/${prod.slug}`,
-    lastModified: prod.updatedAt,
-    changeFrequency: "weekly",
-    priority: 0.8,
-  }));
-
-  const blogRoutes: MetadataRoute.Sitemap = blogPosts.map((post) => ({
-    url: `${baseUrl}/blog/${post.slug}`,
-    lastModified: post.updatedAt,
-    changeFrequency: "weekly",
-    priority: 0.6,
-  }));
-
-  const pageRoutes: MetadataRoute.Sitemap = cmsPages.map((page) => ({
-    url: `${baseUrl}/sayfa/${page.slug}`,
-    lastModified: page.updatedAt,
-    changeFrequency: "monthly",
-    priority: 0.5,
-  }));
-
+  const select = { slug: true, updatedAt: true } as const;
+  const [products, categories, posts, pages] = await Promise.all([
+    prisma.product.findMany({ where: { isActive: true, variants: { some: {} } }, select }),
+    prisma.category.findMany({ where: { slug: { not: OCCASION_ROOT } }, select }),
+    prisma.blogPost.findMany({ where: { isPublished: true }, select }),
+    prisma.page.findMany({ where: { isPublished: true }, select }),
+  ]);
+  const entries = (prefix: string, rows: { slug: string; updatedAt: Date }[]) =>
+    rows.map((row) => ({ url: `${siteUrl}/${prefix}/${row.slug}`, lastModified: row.updatedAt }));
   return [
-    ...staticRoutes,
-    ...categoryRoutes,
-    ...productRoutes,
-    ...blogRoutes,
-    ...pageRoutes,
+    ...STATIC_PATHS.map((path) => ({ url: siteUrl + path })),
+    ...entries("kategori", categories),
+    ...entries("urun", products),
+    ...entries("blog", posts),
+    ...entries("sayfa", pages),
   ];
 }

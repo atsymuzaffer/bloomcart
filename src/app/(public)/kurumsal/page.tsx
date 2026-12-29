@@ -1,55 +1,25 @@
+import type { Metadata } from "next";
 import { CorporateForm } from "@/components/contact/corporate-form";
-import { Buildings, Percent, Truck } from "@phosphor-icons/react/ssr";
 
-export const metadata = {
-  title: "Kurumsal Siparişler | Florist Commerce",
-};
+export const metadata: Metadata = { title: "Kurumsal siparişler", description: "Ofis, etkinlik ve toplu hediye siparişleri için teklif isteyin." };
 
-const perks = [
-  {
-    icon: Percent,
-    title: "Özel Fiyatlandırma",
-    description: "Düzenli veya toplu siparişlerde kurumlara özel indirimler.",
-  },
-  {
-    icon: Truck,
-    title: "Planlı Teslimat",
-    description: "Ofis açılışı, etkinlik veya haftalık abonelik teslimatları.",
-  },
-  {
-    icon: Buildings,
-    title: "Fatura ve Sözleşme",
-    description: "Kurumsal fatura kesimi ve yıllık anlaşma imkanı.",
-  },
+const REASONS = [
+  { title: "Toplu hediye", text: "Çalışan ve müşterileriniz için tek siparişte çok adres." },
+  { title: "Etkinlik ve açılış", text: "Masa düzenlemeleri, karşılama çiçekleri, açılış çelenkleri." },
+  { title: "Düzenli ofis çiçeği", text: "Belirlediğiniz günlerde yenilenen resepsiyon ve toplantı odası çiçekleri." },
 ];
 
 export default function CorporatePage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
-      <h1 className="font-heading text-4xl font-semibold">Kurumsal Siparişler</h1>
-      <p className="mt-2 max-w-xl text-muted-foreground">
-        Ofisleriniz, etkinlikleriniz veya müşterilerinize göndereceğiniz
-        hediyeler için toptan çiçek çözümleri sunuyoruz.
-      </p>
-
-      <div className="mt-10 grid gap-4 sm:grid-cols-3">
-        {perks.map((perk) => (
-          <div
-            key={perk.title}
-            className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5"
-          >
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <perk.icon className="h-5 w-5" aria-hidden />
-            </div>
-            <p className="font-medium">{perk.title}</p>
-            <p className="text-sm text-muted-foreground">{perk.description}</p>
-          </div>
-        ))}
+    <div className="container-shop grid gap-12 py-10 lg:grid-cols-[1fr_1.3fr] lg:gap-20 lg:py-16">
+      <div>
+        <h1 className="font-heading text-4xl font-semibold lg:text-5xl">Şirketiniz için çiçek</h1>
+        <p className="mt-3 text-lg text-muted-foreground">Ne istediğinizi yazın, size özel teklifle dönelim. Kurumsal fatura kesilir.</p>
+        <dl className="mt-8 space-y-6">
+          {REASONS.map((reason) => <div key={reason.title}><dt className="text-lg font-semibold">{reason.title}</dt><dd className="text-slate-700">{reason.text}</dd></div>)}
+        </dl>
       </div>
-
-      <div className="mt-10 max-w-xl">
-        <CorporateForm />
-      </div>
+      <CorporateForm />
     </div>
   );
 }

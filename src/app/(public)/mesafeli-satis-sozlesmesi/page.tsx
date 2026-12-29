@@ -1,46 +1,51 @@
-import { LegalPage } from "@/components/legal/legal-page";
+import { ContentPage, contentMetadata } from "@/components/shared/content-page";
+import { getPublicSiteSettings } from "@/lib/data/settings";
 
-export const metadata = { title: "Mesafeli Satış Sözleşmesi | Florist Commerce" };
+const TITLE = "Mesafeli satış sözleşmesi";
 
-export default function DistanceSalesAgreementPage() {
+export const generateMetadata = () => contentMetadata("mesafeli-satis-sozlesmesi", TITLE, "Sipariş verirken onayladığınız mesafeli satış sözleşmesi.");
+
+export default async function DistanceSalesPage() {
+  const settings = await getPublicSiteSettings();
+  const seller = settings.legalName || settings.companyName;
   return (
-    <LegalPage title="Mesafeli Satış Sözleşmesi" updatedAt="20 Ağustos 2026">
+    <ContentPage slug="mesafeli-satis-sozlesmesi" title={TITLE}>
       <h2>1. Taraflar</h2>
+      <p>Satıcı:</p>
+      <ul>
+        <li>Unvan: {seller}</li>
+        <li>Adres: {settings.address}</li>
+        <li>Telefon: {settings.phone}</li>
+        <li>E-posta: {settings.email}</li>
+        {settings.taxNumber && <li>Vergi dairesi ve numarası: {settings.taxOffice} {settings.taxNumber}</li>}
+        {settings.mersisNo && <li>MERSİS: {settings.mersisNo}</li>}
+        {settings.kepAddress && <li>KEP: {settings.kepAddress}</li>}
+      </ul>
+      <p>Alıcı: Sipariş formunda adı ve iletişim bilgileri yer alan kişi veya kurum.</p>
+      <h2>2. Konu</h2>
       <p>
-        İşbu sözleşme, Florist Commerce (&quot;Satıcı&quot;) ile web sitesi
-        üzerinden sipariş veren müşteri (&quot;Alıcı&quot;) arasında,
-        6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli
-        Sözleşmeler Yönetmeliği çerçevesinde akdedilmiştir.
+        Alıcının {settings.companyName} internet sitesinden verdiği siparişin satışı ve teslimi. Taraflar 6502 sayılı Tüketicinin
+        Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümlerine tabidir.
       </p>
-      <h2>2. Sözleşmenin Konusu</h2>
+      <h2>3. Ürün, fiyat ve ödeme</h2>
       <p>
-        Alıcının, Satıcıya ait internet sitesinden elektronik ortamda
-        sipariş verdiği ürünün satışı ve teslimi ile ilgili tarafların hak
-        ve yükümlülüklerini kapsar.
-      </p>
-      <h2>3. Ürün ve Ödeme Bilgileri</h2>
-      <p>
-        Sipariş edilen ürünün türü, adedi, satış bedeli, ödeme şekli ve
-        teslimat bilgileri sipariş onay sayfasında ve sipariş onay
-        e-postasında yer almaktadır.
+        Ürünün adı, adedi, vergiler dahil fiyatı, teslimat ücreti ve ödeme şekli sipariş sayfasındaki ön bilgilendirme formunda ve
+        sipariş kaydında yer alır. Bu bilgiler sözleşmenin parçasıdır.
       </p>
       <h2>4. Teslimat</h2>
       <p>
-        Siparişler, seçilen teslimat bölgesine ve zaman dilimine göre aynı
-        gün veya belirlenen tarihte teslim edilir. Çiçekler doğası gereği
-        kolay bozulabilir ürünler olduğundan teslimat adresinde bir yetkili
-        bulunması önerilir.
+        Ürün, alıcının seçtiği gün ve saat aralığında, bildirdiği adrese teslim edilir. Adres veya telefon hatası ya da alıcının adreste
+        bulunmaması nedeniyle teslim edilemeyen siparişler için {settings.companyName} siparişi verenle iletişime geçer.
       </p>
-      <h2>5. Cayma Hakkı</h2>
+      <h2>5. Cayma hakkı</h2>
       <p>
-        Mesafeli Sözleşmeler Yönetmeliği&apos;nin 15. maddesi uyarınca,
-        çabuk bozulabilen veya son kullanma tarihi geçebilecek ürünlerde
-        (taze kesim çiçekler dahil) cayma hakkı bulunmamaktadır.
+        Yönetmeliğin 15. maddesi uyarınca çabuk bozulabilen ürünlerde, taze çiçekler dahil, 14 günlük cayma hakkı kullanılamaz. Vazo ve
+        oyuncak gibi bozulmayan ürünlerde alıcı, teslimattan itibaren 14 gün içinde yukarıdaki iletişim bilgilerine bildirerek cayabilir.
       </p>
-      <p className="text-sm italic">
-        Bu metin genel bir şablondur; yayına almadan önce bir hukuk
-        danışmanı tarafından gözden geçirilmesi önerilir.
-      </p>
-    </LegalPage>
+      <h2>6. Ayıplı ürün</h2>
+      <p>Hasarlı, eksik veya siparişten farklı teslim edilen üründe alıcının 6502 sayılı Kanundan doğan hakları saklıdır.</p>
+      <h2>7. Uyuşmazlık</h2>
+      <p>Uyuşmazlıklarda Ticaret Bakanlığının ilan ettiği parasal sınırlara göre Tüketici Hakem Heyetleri ve Tüketici Mahkemeleri yetkilidir.</p>
+    </ContentPage>
   );
 }

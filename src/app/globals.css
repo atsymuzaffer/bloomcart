@@ -7,9 +7,50 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-heading);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-body);
+  --font-heading: var(--font-display);
+  --font-hand: var(--font-handwriting);
+  /* En küçük metin 13px: ürün bilgisi telefonda da rahat okunsun */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+
+  /* Marka paleti. Site ve panel aynı slate/emerald/rose sınıflarını kullanır,
+     renkler tek yerden buradan değişir. */
+  --color-slate-50: #f7f6fa;
+  --color-slate-100: #efedf4;
+  --color-slate-200: #e2dfe9;
+  --color-slate-300: #cbc7d5;
+  --color-slate-400: #8b8b98;
+  --color-slate-500: #66706e;
+  --color-slate-600: #515d59;
+  --color-slate-700: #3b4a45;
+  --color-slate-800: #293932;
+  --color-slate-900: #1c2b25;
+  --color-slate-950: #111c18;
+  --color-emerald-50: #eef6f2;
+  --color-emerald-100: #d8eae1;
+  --color-emerald-200: #b1d5c4;
+  --color-emerald-300: #80b89f;
+  --color-emerald-400: #4b9675;
+  --color-emerald-500: #2a7d5e;
+  --color-emerald-600: #196b4f;
+  --color-emerald-700: #0f5c43;
+  --color-emerald-800: #0c4a37;
+  --color-emerald-900: #0a3c2d;
+  --color-emerald-950: #062a20;
+  --color-rose-50: #fdf1f5;
+  --color-rose-100: #fadfe8;
+  --color-rose-200: #f4bfd1;
+  --color-rose-300: #ea91b0;
+  --color-rose-400: #db5c8a;
+  --color-rose-500: #cf4478;
+  --color-rose-600: #c4326b;
+  --color-rose-700: #a32457;
+  --color-rose-800: #851f48;
+  --color-rose-900: #6c1b3c;
+  --color-rose-950: #430c23;
+  --color-mist: #efeaf6;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -57,93 +98,50 @@
 }
 
 :root {
-  /* Ultra temiz pürüzsüz beyaz zemin & zengin koyu metin */
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.18 0.02 240);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 240);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.02 240);
-  /* Canlı Zümrüt & Orman Yeşili — Taze Botanik Marka Rengi */
-  --primary: oklch(0.42 0.13 150);
-  --primary-foreground: oklch(1 0 0);
-  /* İnci & Açık Gri İkincil Zeminler */
-  --secondary: oklch(0.975 0.005 240);
-  --secondary-foreground: oklch(0.18 0.02 240);
-  --muted: oklch(0.96 0.008 240);
-  --muted-foreground: oklch(0.55 0.025 240);
-  /* Canlı Gül Pembesi / Fuşya — Romantik & Çarpıcı Çiçek Vurgusu */
-  --accent: oklch(0.58 0.22 15);
-  --accent-foreground: oklch(1 0 0);
-  --accent-soft: oklch(0.96 0.03 15);
-  --destructive: oklch(0.55 0.22 25);
-  --destructive-foreground: oklch(1 0 0);
-  --success: oklch(0.58 0.16 150);
-  --success-foreground: oklch(1 0 0);
-  --warning: oklch(0.75 0.16 75);
-  --warning-foreground: oklch(0.28 0.06 75);
-  --gold: oklch(0.76 0.16 75);
-  --gold-foreground: oklch(0.32 0.07 75);
-  --border: oklch(0.92 0.01 240);
-  --input: oklch(0.92 0.01 240);
-  --ring: oklch(0.42 0.13 150);
-  --chart-1: oklch(0.58 0.22 15);
-  --chart-2: oklch(0.42 0.13 150);
-  --chart-3: oklch(0.76 0.16 75);
-  --chart-4: oklch(0.58 0.16 150);
-  --chart-5: oklch(0.55 0.025 240);
-  --radius: 1rem;
-  --sidebar: oklch(0.985 0.005 240);
-  --sidebar-foreground: oklch(0.18 0.02 240);
-  --sidebar-primary: oklch(0.42 0.13 150);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.96 0.008 240);
-  --sidebar-accent-foreground: oklch(0.18 0.02 240);
-  --sidebar-border: oklch(0.92 0.01 240);
-  --sidebar-ring: oklch(0.42 0.13 150);
-}
-
-.dark {
-  --background: oklch(0.2 0.015 145);
-  --foreground: oklch(0.96 0.01 80);
-  --card: oklch(0.24 0.018 145);
-  --card-foreground: oklch(0.96 0.01 80);
-  --popover: oklch(0.24 0.018 145);
-  --popover-foreground: oklch(0.96 0.01 80);
-  /* Koyu zeminde aydınlatılmış/desatüre botanik yeşil (ham renk ters çevrilmez) */
-  --primary: oklch(0.78 0.09 152);
-  --primary-foreground: oklch(0.18 0.02 145);
-  --secondary: oklch(0.29 0.02 145);
-  --secondary-foreground: oklch(0.96 0.01 80);
-  --muted: oklch(0.29 0.02 145);
-  --muted-foreground: oklch(0.72 0.015 100);
-  --accent: oklch(0.68 0.1 40);
-  --accent-foreground: oklch(0.15 0.02 40);
-  --accent-soft: oklch(0.34 0.05 40);
-  --destructive: oklch(0.68 0.17 25);
-  --destructive-foreground: oklch(0.15 0.02 25);
-  --success: oklch(0.68 0.11 150);
-  --success-foreground: oklch(0.16 0.02 150);
-  --warning: oklch(0.72 0.13 75);
-  --warning-foreground: oklch(0.2 0.03 75);
-  --gold: oklch(0.78 0.1 85);
-  --gold-foreground: oklch(0.22 0.03 85);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.68 0.1 40);
-  --chart-1: oklch(0.68 0.1 40);
-  --chart-2: oklch(0.78 0.09 152);
-  --chart-3: oklch(0.78 0.1 85);
-  --chart-4: oklch(0.68 0.11 150);
-  --chart-5: oklch(0.72 0.015 100);
-  --sidebar: oklch(0.22 0.017 145);
-  --sidebar-foreground: oklch(0.96 0.01 80);
-  --sidebar-primary: oklch(0.78 0.09 152);
-  --sidebar-primary-foreground: oklch(0.18 0.02 145);
-  --sidebar-accent: oklch(0.29 0.02 145);
-  --sidebar-accent-foreground: oklch(0.96 0.01 80);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.68 0.1 40);
+  --background: #ffffff;
+  --foreground: #1c2b25;
+  --card: #ffffff;
+  --card-foreground: #1c2b25;
+  --popover: #ffffff;
+  --popover-foreground: #1c2b25;
+  /* Sap yeşili */
+  --primary: #0f5c43;
+  --primary-foreground: #ffffff;
+  /* Orkide sisi zeminler */
+  --secondary: #f3f1f8;
+  --secondary-foreground: #1c2b25;
+  --muted: #efedf4;
+  --muted-foreground: #5f6a67;
+  /* Şakayık: indirim ve favori */
+  --accent: #c4326b;
+  --accent-foreground: #ffffff;
+  --accent-soft: #fdf1f5;
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --success: #196b4f;
+  --success-foreground: #ffffff;
+  --warning: #f2b632;
+  --warning-foreground: #4a3300;
+  /* Mimoza: puanlar */
+  --gold: #f2b632;
+  --gold-foreground: #4a3300;
+  --border: #e2dfe9;
+  --input: #cbc7d5;
+  --ring: #0f5c43;
+  --chart-1: #0f5c43;
+  --chart-2: #c4326b;
+  --chart-3: #f2b632;
+  --chart-4: #7c66b8;
+  --chart-5: #66706e;
+  --radius: 0.75rem;
+  --sidebar: #f7f6fa;
+  --sidebar-foreground: #1c2b25;
+  --sidebar-primary: #0f5c43;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #efedf4;
+  --sidebar-accent-foreground: #1c2b25;
+  --sidebar-border: #e2dfe9;
+  --sidebar-ring: #0f5c43;
 }
 
 @layer base {
@@ -164,26 +162,14 @@
   }
 }
 
-@layer utilities {
-  .glass-card {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+@layer base {
+  h1, h2, h3 {
+    text-wrap: balance;
+    letter-spacing: -0.015em;
   }
-  .glass-header {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
-  .gradient-text-emerald {
-    background: linear-gradient(135deg, oklch(0.42 0.13 150) 0%, oklch(0.35 0.11 160) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .gradient-text-rose {
-    background: linear-gradient(135deg, oklch(0.58 0.22 15) 0%, oklch(0.50 0.19 350) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -195,78 +181,53 @@
   }
 }
 
-/* =========================================================================
-   ANIMATED ICONS MICRO-INTERACTIONS (animated-icons.vercel.app style)
-   ========================================================================= */
-@keyframes al-heartbeat {
-  0% { transform: scale(1); }
-  25% { transform: scale(1.22); }
-  40% { transform: scale(0.95); }
-  60% { transform: scale(1.15); }
-  100% { transform: scale(1); }
-}
+@layer components {
+  .container-shop {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 
-@keyframes al-bounce {
-  0%, 100% { transform: translateY(0); }
-  30% { transform: translateY(-4px) scale(1.05); }
-  50% { transform: translateY(0); }
-  70% { transform: translateY(-2px); }
-}
+  /* Hediye kartı: sitenin imza öğesi. Kart notu her yerde bu kâğıtta görünür. */
+  .gift-card {
+    background: #fffdf8;
+    border-radius: 4px;
+    box-shadow: 0 1px 0 rgb(28 43 37 / 0.06), 0 18px 40px -18px rgb(28 43 37 / 0.35);
+  }
 
-@keyframes al-ring {
-  0% { transform: rotate(0); }
-  20% { transform: rotate(15deg); }
-  40% { transform: rotate(-12deg); }
-  60% { transform: rotate(8deg); }
-  80% { transform: rotate(-4deg); }
-  100% { transform: rotate(0); }
-}
-
-@keyframes al-spin-once {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes al-truck-drive {
-  0% { transform: translateX(0); }
-  30% { transform: translateX(3px); }
-  60% { transform: translateX(-2px); }
-  100% { transform: translateX(0); }
-}
-
-@keyframes al-pop {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.18); }
-  100% { transform: scale(1); }
-}
-
-.al-icon-wrapper:hover .anim-heart,
-.anim-heart:hover {
-  animation: al-heartbeat 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.al-icon-wrapper:hover .anim-cart,
-.anim-cart:hover {
-  animation: al-bounce 0.6s ease both;
-}
-
-.al-icon-wrapper:hover .anim-bell,
-.anim-bell:hover {
-  transform-origin: top center;
-  animation: al-ring 0.65s ease both;
-}
-
-.al-icon-wrapper:hover .anim-spin,
-.anim-spin:hover {
-  animation: al-spin-once 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.al-icon-wrapper:hover .anim-truck,
-.anim-truck:hover {
-  animation: al-truck-drive 0.6s ease both;
-}
-
-.al-icon-wrapper:hover .anim-pop,
-.anim-pop:hover {
-  animation: al-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  /* Panelden girilen metinler: blog, sayfa ve sözleşmeler */
+  .rich-text {
+    @apply max-w-[70ch] text-base leading-relaxed text-slate-700;
+  }
+  .rich-text > * + * {
+    margin-top: 1rem;
+  }
+  .rich-text h2 {
+    @apply mt-10 font-heading text-2xl font-semibold text-slate-900;
+  }
+  .rich-text h3 {
+    @apply mt-8 font-heading text-xl font-semibold text-slate-900;
+  }
+  .rich-text ul {
+    @apply list-disc space-y-1.5 pl-5;
+  }
+  .rich-text ol {
+    @apply list-decimal space-y-1.5 pl-5;
+  }
+  .rich-text a {
+    @apply text-primary underline underline-offset-4;
+  }
+  .rich-text img {
+    @apply rounded-xl;
+  }
+  .rich-text table {
+    @apply w-full text-sm;
+  }
+  .rich-text td, .rich-text th {
+    @apply border border-border px-3 py-2 text-left;
+  }
 }

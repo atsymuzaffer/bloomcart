@@ -1,95 +1,52 @@
-import { auth } from "@/lib/auth";
+import type { Metadata } from "next";
+import { AccountShell } from "@/components/account/account-shell";
+import { CopyCode } from "@/components/account/copy-code";
+import { EmptyState } from "@/components/shared/empty-state";
+import { requireCustomer } from "@/lib/customer";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
-import { CouponCardList } from "@/components/account/coupon-card-list";
-import { Tag } from "@phosphor-icons/react/ssr";
 
-export const metadata = {
-  title: "Kuponlarım & İndirimlerim | Florist Commerce",
-};
+export const metadata: Metadata = { title: "Kuponlarım", robots: { index: false } };
 
-export default async function UserCouponsPage() {
-  const session = await auth();
-  if (!session?.user?.id) {
-    redirect("/giris?callbackUrl=/hesabim/kuponlar");
-  }
-
+export default async function CouponsPage() {
+  const { id: userId } = await requireCustomer("/hesabim/kuponlar");
   const now = new Date();
-
-  // 1. Kullanıcıya özel tanımlanmış kuponlar (UserCoupon)
-  const userCoupons = await prisma.userCoupon.findMany({
+  const coupons = await prisma.coupon.findMany({
     where: {
-      userId: session.user.id,
-      isUsed: false,
-      coupon: {
-        isActive: true,
-        OR: [{ endsAt: null }, { endsAt: { gte: now } }],
-      },
-    },
-    include: {
-      coupon: true,
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  // 2. Genel Herkese Açık Aktif Kuponlar
-  const publicCoupons = await prisma.coupon.findMany({
-    where: {
-      targetAudience: "ALL_PUBLIC",
       isActive: true,
-      OR: [{ endsAt: null }, { endsAt: { gte: now } }],
+      AND: [
+        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+        { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+        { OR: [{ targetAudience: "ALL_PUBLIC" }, { userCoupons: { some: { userId, isUsed: false } } }] },
+      ],
     },
     orderBy: { createdAt: "desc" },
   });
-
-  // Birleştir ve tekilleştir
-  const combinedMap = new Map<string, any>();
-
-  for (const uc of userCoupons) {
-    combinedMap.set(uc.coupon.id, {
-      ...uc.coupon,
-      isAssignedToUser: true,
-    });
-  }
-
-  for (const pc of publicCoupons) {
-    if (!combinedMap.has(pc.id)) {
-      combinedMap.set(pc.id, {
-        ...pc,
-        isAssignedToUser: false,
-      });
-    }
-  }
-
-  const formatted = Array.from(combinedMap.values()).map((c) => ({
-    id: c.id,
-    code: c.code,
-    title: c.title || "",
-    description: c.description || "",
-    type: c.type,
-    value: Number(c.value),
-    minOrderAmount: c.minOrderAmount ? Number(c.minOrderAmount) : null,
-    maxDiscount: c.maxDiscount ? Number(c.maxDiscount) : null,
-    endsAt: c.endsAt ? c.endsAt.toISOString() : null,
-    scope: c.scope,
-    categoryIds: c.categoryIds,
-    productIds: c.productIds,
-    isAssignedToUser: c.isAssignedToUser,
-  }));
+  const usable = coupons.filter((coupon) => coupon.usageLimit === null || coupon.usedCount < coupon.usageLimit);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2.5">
-          <Tag className="h-7 w-7 text-emerald-700" />
-          Kuponlarım & İndirimlerim
-        </h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Hesabınıza özel tanımlanmış indirimler ve siparişlerinizde kullanabileceğiniz aktif kampanyalar.
-        </p>
-      </div>
-
-      <CouponCardList coupons={formatted} />
-    </div>
+    <AccountShell title="Kuponlarım" text="Kodu ödeme sayfasındaki kupon alanına yazın.">
+      {usable.length === 0 ? (
+        <EmptyState title="Şu anda kuponunuz yok" text="Size tanımlanan kuponlar burada görünür." href="/indirimdekiler" action="İndirimdeki çiçeklere bak" />
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2">
+          {usable.map((coupon) => (
+            <li key={coupon.id} className="rounded-2xl border border-border p-5">
+              <p className="font-heading text-2xl font-semibold">{coupon.type === "PERCENT" ? `%${Number(coupon.value)} indirim` : `${formatCurrency(Number(coupon.value))} indirim`}</p>
+              {coupon.title && <p className="mt-1">{coupon.title}</p>}
+              <p className="mt-1 text-muted-foreground">
+                {[
+                  coupon.minOrderAmount && `En az ${formatCurrency(Number(coupon.minOrderAmount))} alışverişte`,
+                  coupon.maxDiscount && `en fazla ${formatCurrency(Number(coupon.maxDiscount))}`,
+                  coupon.scope !== "ALL" && "seçili ürünlerde",
+                  coupon.endsAt && `son gün ${formatDate(coupon.endsAt)}`,
+                ].filter(Boolean).join(", ") || "Alt limiti yok"}
+              </p>
+              <div className="mt-4 flex items-center justify-between gap-3"><strong className="select-all text-lg">{coupon.code}</strong><CopyCode code={coupon.code} /></div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </AccountShell>
   );
 }

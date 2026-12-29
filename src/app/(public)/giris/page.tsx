@@ -1,22 +1,19 @@
-import { Suspense } from "react";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
+import { auth } from "@/lib/auth";
+import { safeCallbackUrl } from "@/lib/safe-redirect";
 
-export const metadata = {
-  title: "Giriş Yap | Florist Commerce",
-};
+export const metadata: Metadata = { title: "Giriş yap", robots: { index: false } };
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string }> }) {
+  const [session, params] = await Promise.all([auth(), searchParams]);
+  const callbackUrl = safeCallbackUrl(params.callbackUrl);
+  if (session?.user) redirect(callbackUrl);
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-6 px-4 py-16 sm:px-6">
-      <div className="text-center">
-        <h1 className="font-heading text-3xl font-semibold">Giriş Yap</h1>
-        <p className="mt-2 text-muted-foreground">
-          Hesabınıza giriş yaparak siparişlerinizi takip edin.
-        </p>
-      </div>
-      <Suspense>
-        <LoginForm />
-      </Suspense>
-    </div>
+    <AuthShell title="Giriş yap" text={callbackUrl === "/checkout" ? "Siparişinizi tamamlamak için giriş yapın. Sepetiniz duruyor." : undefined}>
+      <LoginForm callbackUrl={callbackUrl} />
+    </AuthShell>
   );
 }

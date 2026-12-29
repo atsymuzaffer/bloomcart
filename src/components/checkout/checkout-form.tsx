@@ -1,707 +1,470 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { formatCurrency } from "@/lib/format";
-import { useCartStore, useCartTotal } from "@/store/cart-store";
-import { createOrder } from "@/lib/actions/checkout";
-import { applyCoupon } from "@/lib/actions/coupon";
 import { IyzicoCheckoutForm } from "@/components/checkout/iyzico-checkout-form";
-import { CardMessageTemplates } from "@/components/product/card-message-templates";
-import { TURKEY_PROVINCES } from "@/lib/data/turkey-locations";
-import {
-  WarningCircle,
-  Tag,
-  ShieldCheck,
-  EyeSlash,
-  Gift,
-  User,
-  Truck,
-  CreditCard,
-  ChatText,
-  CheckCircle,
-} from "@phosphor-icons/react/ssr";
+import { OrderSummary } from "@/components/checkout/order-summary";
+import { PreInformation } from "@/components/checkout/pre-information";
+import { EmptyCart } from "@/components/cart/cart-sheet";
+import { DistrictSelect } from "@/components/shared/district-select";
+import { useStoreConfig } from "@/components/shared/store-provider";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useMounted } from "@/hooks/use-mounted";
+import { createOrder, getCartQuote, getFullSlotIds, type CartQuote } from "@/lib/actions/checkout";
+import { MAX_DELIVERY_DAYS_AHEAD, addDays, dayToDate, storeToday } from "@/lib/commerce/dates";
+import type { PaymentMethod } from "@/lib/commerce/payment-methods";
+import { checkDeliveryTime, findZone } from "@/lib/commerce/pricing";
+import { formatCurrency, formatDeliveryDay } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { useCartStore } from "@/store/cart-store";
+import { useUIStore } from "@/store/ui-store";
 
-interface DeliveryZoneData {
-  id: string;
-  name: string;
-  districts: string[];
-  fee: number;
-  sameDayCutoffTime: string;
+interface Slot { id: string; name: string; startTime: string; endTime: string }
+interface Template { category: string; title: string; message: string }
+interface SavedAddress { id: string; title: string; fullName: string; phone: string; city: string; district: string; neighborhood: string; addressLine: string }
+
+const DRAFT_KEY = "checkout-draft";
+const CARD_LIMIT = 300;
+const RIBBONS = ["Çiçekçinin seçimi", "Yeşil", "Pembe", "Kırmızı", "Beyaz", "Krem"];
+const METHOD_TEXT: Record<PaymentMethod, { title: string; text: string }> = {
+  IYZICO: { title: "Kredi veya banka kartı", text: "Kart bilgilerinizi bir sonraki adımda iyzico'nun güvenli formuna girersiniz." },
+  BANK_TRANSFER: { title: "Havale / EFT", text: "Hesap bilgilerini siparişten sonra gösteririz. Ödemeniz ulaşınca hazırlığa başlarız." },
+  TEST: { title: "Deneme siparişi", text: "Mağazada henüz ödeme yöntemi açılmadı. Sipariş kaydedilir, ödeme alınmaz." },
+};
+
+const emptyForm = {
+  recipientName: "", recipientPhone: "", neighborhood: "", addressLine: "",
+  deliveryDate: "", deliverySlotId: "", isAnonymous: false, ribbonColor: RIBBONS[0],
+  senderName: "", senderPhone: "", email: "",
+  billingType: "INDIVIDUAL" as "INDIVIDUAL" | "CORPORATE",
+  companyName: "", taxOffice: "", taxNumber: "", billingAddress: "",
+  saveAddress: false, couponCode: "",
+};
+type FormState = typeof emptyForm;
+
+function readDraft(): Partial<FormState> {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
 }
 
-interface DeliverySlotItem {
-  value: string;
-  label: string;
+interface CheckoutFormProps {
+  slots: Slot[];
+  templates: Template[];
+  paymentMethods: PaymentMethod[];
+  customer: { name: string; phone: string; email: string } | null;
+  addresses: SavedAddress[];
+  paymentError: string | null;
+  seller: { name: string; address: string; phone: string; email: string };
 }
 
-const DEFAULT_TIME_SLOTS: DeliverySlotItem[] = [
-  { value: "09:00-12:00", label: "09:00 - 12:00 (Sabah Teslimatı)" },
-  { value: "12:00-15:00", label: "12:00 - 15:00 (Öğle Teslimatı)" },
-  { value: "15:00-18:00", label: "15:00 - 18:00 (Öğleden Sonra)" },
-  { value: "18:00-21:00", label: "18:00 - 21:00 (Akşam Teslimatı)" },
-];
+export function CheckoutForm(props: CheckoutFormProps) {
+  const mounted = useMounted();
+  const hasItems = useCartStore((s) => s.items.length > 0);
+  // Sepet ve taslak tarayıcıda durduğu için form ancak ilk çizimden sonra kurulur
+  if (!mounted) return <div className="min-h-[60vh]" aria-busy="true" />;
+  if (!hasItems) return <EmptyCart />;
+  return <CheckoutFields {...props} />;
+}
 
-const RIBBON_COLORS = [
-  { name: "Zümrüt Yeşili", color: "bg-emerald-700" },
-  { name: "Kırmızı Kadife", color: "bg-rose-700" },
-  { name: "Pudra Pembesi", color: "bg-pink-300" },
-  { name: "Asil Beyaz", color: "bg-slate-200" },
-  { name: "Altın Sarısı", color: "bg-amber-400" },
-];
-
-const formSchema = z.object({
-  // Gönderici Bilgileri
-  senderName: z.string().min(2, "Gönderen ad soyad girin"),
-  senderPhone: z.string().min(10, "Geçerli bir gönderen telefonu girin"),
-  senderEmail: z.string().email("Geçerli bir e-posta girin").optional().or(z.literal("")),
-  // Alıcı Bilgileri
-  recipientName: z.string().min(2, "Alıcı ad soyad girin"),
-  recipientPhone: z.string().min(10, "Geçerli bir alıcı telefonu girin"),
-  city: z.string().min(2, "Şehir seçin"),
-  district: z.string().min(1, "İlçe seçin"),
-  neighborhood: z.string().optional(),
-  addressLine: z.string().min(5, "Açık adres girin"),
-  postalCode: z.string().optional(),
-  // Teslimat Zamanı & Özel İstekler
-  deliveryDate: z.string().min(1, "Teslimat tarihi seçin"),
-  deliveryTimeSlot: z.string().min(1, "Teslimat saati seçin"),
-  cardMessage: z.string().max(300, "Kart notu en fazla 300 karakter olabilir").optional(),
-  isAnonymous: z.boolean().optional(),
-  // Ödeme / TC Kimlik
-  identityNumber: z
-    .string()
-    .optional()
-    .refine((v) => !v || /^\d{11}$/.test(v), "11 haneli T.C. Kimlik No girin"),
-  email: z.string().email("Geçerli bir fatura e-postası girin").optional().or(z.literal("")),
-});
-
-type FormValues = z.infer<typeof formSchema>;
-
-export function CheckoutForm({
-  zones,
-  deliverySlots,
-  iyzicoEnabled,
-}: {
-  zones: DeliveryZoneData[];
-  deliverySlots?: DeliverySlotItem[];
-  iyzicoEnabled: boolean;
-}) {
+function CheckoutFields({ slots, templates, paymentMethods, customer, addresses, paymentError, seller }: CheckoutFormProps) {
   const router = useRouter();
+  const { zones } = useStoreConfig();
   const items = useCartStore((s) => s.items);
-  const clearCart = useCartStore((s) => s.clear);
-  const subtotal = useCartTotal();
-  
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [paymentFormContent, setPaymentFormContent] = useState<string | null>(null);
-  const [selectedRibbon, setSelectedRibbon] = useState("Zümrüt Yeşili");
-  
-  // Kupon Kodu Mantığı
-  const [couponCode, setCouponCode] = useState("");
-  const [discountAmount, setDiscountAmount] = useState(0);
-  const [couponError, setCouponError] = useState<string | null>(null);
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const city = useUIStore((s) => s.city);
+  const district = useUIStore((s) => s.district);
+  const setDeliveryLocation = useUIStore((s) => s.setDeliveryLocation);
+  const cardMessage = useUIStore((s) => s.cardMessage);
+  const setCardMessage = useUIStore((s) => s.setCardMessage);
 
-  const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
+  const [form, setForm] = useState<FormState>(() => {
+    const draft = readDraft();
+    // Dünden kalan taslağın tarihi geçmiş olabilir
+    if (draft.deliveryDate && draft.deliveryDate < storeToday()) draft.deliveryDate = "";
+    return {
+      ...emptyForm,
+      senderName: customer?.name ?? "",
+      senderPhone: customer?.phone ?? "",
+      email: customer?.email ?? "",
+      ...draft,
+    };
+  });
+  const [identityNumber, setIdentityNumber] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState(paymentMethods[0]);
+  const [agreed, setAgreed] = useState(false);
+  const [quote, setQuote] = useState<CartQuote | null>(null);
+  const [fullSlots, setFullSlots] = useState<{ day: string; ids: string[] }>({ day: "", ids: [] });
+  const [error, setError] = useState<{ message: string; field?: string } | null>(paymentError ? { message: paymentError } : null);
+  const [paymentForm, setPaymentForm] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const top = useRef<HTMLDivElement>(null);
 
-  const timeSlots = deliverySlots && deliverySlots.length > 0 ? deliverySlots : DEFAULT_TIME_SLOTS;
-
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    formState: { errors },
-  } = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      city: "İstanbul",
-      district: "",
-      cardMessage: items[0]?.customMessage ?? "",
-      deliveryDate: todayStr,
-      isAnonymous: false,
-    },
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    if (error?.field === key) setError(null);
+  };
+  const fieldError = (name: string) => (error?.field === name ? error.message : null);
+  const text = (name: keyof FormState & string) => ({
+    id: name,
+    name,
+    value: form[name] as string,
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(name, event.target.value as never),
+    "aria-invalid": error?.field === name || undefined,
+    "aria-describedby": error?.field === name ? `${name}-hata` : undefined,
   });
 
-  const selectedCity = watch("city") || "İstanbul";
-  const selectedDistrict = watch("district") || "";
-  const cardMessageValue = watch("cardMessage") || "";
-
-  // Seçili ilin ilçeleri
-  const currentCityLocations = useMemo(
-    () => TURKEY_PROVINCES.find((p) => p.name === selectedCity) || TURKEY_PROVINCES[0],
-    [selectedCity]
-  );
-
-  // İlçe eşleşmesi
-  const matchedZone = useMemo(() => {
-    if (!selectedDistrict) return null;
-    const fullTarget = `${selectedCity} - ${selectedDistrict}`.toLowerCase();
-    const simpleTarget = selectedDistrict.toLowerCase();
-
-    return zones.find((z) =>
-      z.districts.some((d) => {
-        const lowerD = d.toLowerCase();
-        return lowerD === fullTarget || lowerD === simpleTarget;
-      })
-    );
-  }, [zones, selectedCity, selectedDistrict]);
-
-  const isDistrictServiced = !selectedDistrict || !!matchedZone || zones.length === 0;
-
-  // 1500 TL üzeri teslimat ücretsiz
-  const rawDeliveryFee = matchedZone ? matchedZone.fee : 0;
-  const deliveryFee = subtotal >= 1500 ? 0 : rawDeliveryFee;
-  const total = Math.max(0, subtotal + deliveryFee - discountAmount);
-
-  const [couponLoading, setCouponLoading] = useState(false);
-
-  const handleApplyCoupon = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCouponError(null);
-    const code = couponCode.trim().toUpperCase();
-    if (!code) return;
-
-    setCouponLoading(true);
-    const res = await applyCoupon(
-      code,
-      subtotal,
-      items.map((i) => ({ variantId: i.variantId, quantity: i.quantity }))
-    );
-    setCouponLoading(false);
-
-    if (res.success && res.discount !== undefined) {
-      setDiscountAmount(res.discount);
-      setAppliedCoupon(
-        res.type === "PERCENT"
-          ? `${res.couponCode} (%${res.value} İndirim)`
-          : `${res.couponCode} (${res.value} TL İndirim)`
-      );
-    } else {
-      setCouponError(res.error || "Geçersiz veya süresi dolmuş kupon kodu.");
-      setDiscountAmount(0);
-      setAppliedCoupon(null);
+  // T.C. kimlik numarası bilerek taslağa yazılmaz
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+    } catch {
+      // Depolama kapalıysa yalnızca taslak saklanmaz
     }
+  }, [form]);
+
+  const cartKey = JSON.stringify(items.map(({ variantId, quantity }) => ({ variantId, quantity })));
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(async () => {
+      const result = await getCartQuote({
+        items: JSON.parse(cartKey),
+        city: city || undefined,
+        district: district || undefined,
+        couponCode: form.couponCode || undefined,
+      }).catch(() => null);
+      if (active) setQuote(result);
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [cartKey, city, district, form.couponCode]);
+
+  useEffect(() => {
+    if (!form.deliveryDate) return;
+    let active = true;
+    getFullSlotIds(form.deliveryDate)
+      .then((ids) => active && setFullSlots({ day: form.deliveryDate, ids }))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [form.deliveryDate]);
+
+  const zone = findZone(zones, city, district);
+  const today = storeToday();
+  const days = useMemo(() => [0, 1, 2, 3, 4].map((offset) => addDays(today, offset)), [today]);
+  const slotProblem = (day: string, slot: Slot) =>
+    fullSlots.day === day && fullSlots.ids.includes(slot.id) ? "Dolu" : checkDeliveryTime(day, slot, zone?.sameDayCutoffTime ?? null) ? "Geçti" : null;
+  const isDayOpen = (day: string) => slots.some((slot) => !checkDeliveryTime(day, slot, zone?.sameDayCutoffTime ?? null));
+
+  const applyAddress = (address: SavedAddress) => {
+    setDeliveryLocation(address.city, address.district);
+    setForm((current) => ({
+      ...current,
+      recipientName: address.fullName,
+      recipientPhone: address.phone,
+      neighborhood: address.neighborhood,
+      addressLine: address.addressLine,
+      saveAddress: false,
+    }));
   };
 
-  const onSubmit = async (values: FormValues) => {
-    setSubmitError(null);
-
-    if (!matchedZone && zones.length > 0) {
-      setSubmitError(
-        `Üzgünüz, seçtiğiniz "${values.city} / ${values.district}" ilçesine şu anda teslimat hizmetimiz bulunmamaktadır. Lütfen teslimat bölgelerimizdeki bir ilçeyi seçiniz.`
-      );
+  const submit = () => {
+    setError(null);
+    if (!agreed) {
+      setError({ message: "Devam etmek için sözleşmeleri onaylayın.", field: "agreementAccepted" });
       return;
     }
+    startTransition(async () => {
+      const result = await createOrder({
+        ...form,
+        items: items.map(({ variantId, quantity, customMessage }) => ({ variantId, quantity, customMessage })),
+        city,
+        district,
+        cardMessage,
+        couponCode: form.couponCode || undefined,
+        ribbonColor: form.ribbonColor === RIBBONS[0] ? undefined : form.ribbonColor,
+        paymentMethod,
+        identityNumber: paymentMethod === "IYZICO" ? identityNumber : undefined,
+        agreementAccepted: true,
+      }).catch(() => ({ success: false, error: "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin." }) as Awaited<ReturnType<typeof createOrder>>);
 
-    if (iyzicoEnabled && !values.identityNumber) {
-      setSubmitError("Ödeme için 11 haneli T.C. Kimlik No alanı zorunludur.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    const result = await createOrder({
-      items: items.map((i) => ({
-        variantId: i.variantId,
-        quantity: i.quantity,
-        customMessage: i.customMessage,
-      })),
-      ...values,
-      ribbonColor: selectedRibbon,
-      couponCode: appliedCoupon ? couponCode.trim().toUpperCase() : undefined,
-      email: values.email || values.senderEmail || undefined,
+      if (!result.success) {
+        setError({ message: result.error ?? "Sipariş oluşturulamadı.", field: result.field });
+        const target = result.field && document.getElementById(result.field);
+        if (target) target.focus();
+        else top.current?.scrollIntoView({ block: "center" });
+        return;
+      }
+      if (result.paymentFormContent) {
+        setPaymentForm(result.paymentFormContent);
+        window.scrollTo({ top: 0 });
+        return;
+      }
+      router.push(`/checkout/tesekkurler?siparis=${result.orderNumber}&anahtar=${result.accessToken}`);
     });
-    setIsSubmitting(false);
-
-    if (!result.success) {
-      setSubmitError(result.error ?? "Sipariş oluşturulamadı, lütfen tekrar deneyin.");
-      return;
-    }
-
-    clearCart();
-
-    if (result.paymentFormContent) {
-      setPaymentFormContent(result.paymentFormContent);
-      return;
-    }
-
-    router.push(`/checkout/tesekkurler?siparis=${result.orderNumber}`);
   };
 
-  if (paymentFormContent) {
+  if (paymentForm) {
     return (
-      <div className="flex flex-col gap-4">
-        <h2 className="font-heading text-lg font-bold text-slate-900">İyzico Güvenli Ödeme Ekranı</h2>
-        <IyzicoCheckoutForm content={paymentFormContent} />
-      </div>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-slate-200 py-16 text-center text-muted-foreground bg-white">
-        Sepetiniz boş. Ödeme adımına geçmek için lütfen önce çiçek seçimi yapın.
+      <div className="mx-auto max-w-2xl">
+        <p className="mb-4 text-lg">Siparişiniz hazır. Ödemeyi tamamlamak için 30 dakikanız var.</p>
+        <IyzicoCheckoutForm content={paymentForm} />
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="grid gap-8 lg:grid-cols-[1fr_360px]"
-    >
-      <div className="flex flex-col gap-6">
-        
-        {/* 1. Gönderen (Sipariş Veren) Bilgileri */}
-        <fieldset className="flex flex-col gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
-          <legend className="mb-2 font-heading text-base font-bold text-slate-900 flex items-center gap-2">
-            <User className="h-5 w-5 text-emerald-700" />
-            <span>1. Sipariş Veren (Gönderici) Bilgileri</span>
-          </legend>
-          
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <Label htmlFor="senderName" className="text-xs font-bold text-slate-700">
-                Adınız ve Soyadınız
-              </Label>
-              <Input id="senderName" placeholder="Örnek Kişi" {...register("senderName")} className="mt-1.5 rounded-xl text-xs" />
-              {errors.senderName && (
-                <p className="mt-1 text-xs text-destructive">{errors.senderName.message}</p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="senderPhone" className="text-xs font-bold text-slate-700">
-                Telefon Numaranız
-              </Label>
-              <Input
-                id="senderPhone"
-                type="tel"
-                placeholder="05XX XXX XX XX"
-                {...register("senderPhone")}
-                className="mt-1.5 rounded-xl text-xs"
-              />
-              {errors.senderPhone && (
-                <p className="mt-1 text-xs text-destructive">{errors.senderPhone.message}</p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="senderEmail" className="text-xs font-bold text-slate-700">
-                E-Posta Adresiniz (Bilgilendirme için)
-              </Label>
-              <Input
-                id="senderEmail"
-                type="email"
-                placeholder="hello@example.com"
-                {...register("senderEmail")}
-                className="mt-1.5 rounded-xl text-xs"
-              />
-              {errors.senderEmail && (
-                <p className="mt-1 text-xs text-destructive">{errors.senderEmail.message}</p>
-              )}
-            </div>
-          </div>
-        </fieldset>
+    <form noValidate className="grid gap-10 lg:grid-cols-[1fr_25rem] lg:items-start lg:gap-14" onSubmit={(event) => { event.preventDefault(); submit(); }}>
+      <div className="space-y-12">
+        <div ref={top}>
+          {error && !error.field && <p role="alert" className="rounded-xl border border-destructive/30 bg-red-50 px-5 py-4 font-medium text-destructive">{error.message}</p>}
+        </div>
 
-        {/* 2. Alıcı & Teslimat Adresi */}
-        <fieldset className="flex flex-col gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
-          <legend className="mb-2 font-heading text-base font-bold text-slate-900 flex items-center gap-2">
-            <Truck className="h-5 w-5 text-emerald-700" />
-            <span>2. Çiçeği Teslim Alacak Kişi & Adres</span>
-          </legend>
-          
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="recipientName" className="text-xs font-bold text-slate-700">
-                Alıcının Adı ve Soyadı
-              </Label>
-              <Input id="recipientName" placeholder="Örnek Kişi" {...register("recipientName")} className="mt-1.5 rounded-xl text-xs" />
-              {errors.recipientName && (
-                <p className="mt-1 text-xs text-destructive">{errors.recipientName.message}</p>
-              )}
+        <Section title="Nereye gidecek?">
+          {addresses.length > 0 && (
+            <div role="group" aria-label="Kayıtlı adresler" className="flex flex-wrap gap-2">
+              {addresses.map((address) => {
+                const isServed = Boolean(findZone(zones, address.city, address.district));
+                return (
+                  <button key={address.id} type="button" disabled={!isServed} onClick={() => applyAddress(address)} className="rounded-xl border border-input px-4 py-2.5 text-left hover:border-primary disabled:opacity-50">
+                    <span className="block font-medium">{address.title}</span>
+                    <span className="block text-sm text-muted-foreground">{isServed ? `${address.fullName}, ${address.district}` : `${address.district} (teslimat yok)`}</span>
+                  </button>
+                );
+              })}
             </div>
-            <div>
-              <Label htmlFor="recipientPhone" className="text-xs font-bold text-slate-700">
-                Alıcının Telefon Numarası
-              </Label>
-              <Input
-                id="recipientPhone"
-                type="tel"
-                placeholder="05XX XXX XX XX"
-                {...register("recipientPhone")}
-                className="mt-1.5 rounded-xl text-xs"
-              />
-              {errors.recipientPhone && (
-                <p className="mt-1 text-xs text-destructive">{errors.recipientPhone.message}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="city" className="text-xs font-bold text-slate-700">İl (Şehir)</Label>
-              <select
-                id="city"
-                {...register("city")}
-                onChange={(e) => {
-                  setValue("city", e.target.value);
-                  setValue("district", ""); // Şehir değiştiğinde ilçeyi sıfırla
-                }}
-                className="mt-1.5 flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium"
-              >
-                {TURKEY_PROVINCES.map((p) => (
-                  <option key={p.plate} value={p.name}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              {errors.city && (
-                <p className="mt-1 text-xs text-destructive">{errors.city.message}</p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="district" className="text-xs font-bold text-slate-700">İlçe</Label>
-              <select
-                id="district"
-                {...register("district")}
-                className="mt-1.5 flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium"
-              >
-                <option value="" disabled>
-                  {selectedCity} ilçesi seçin...
-                </option>
-                {currentCityLocations.districts.map((d) => {
-                  const fullTarget = `${selectedCity} - ${d}`.toLowerCase();
-                  const simpleTarget = d.toLowerCase();
-                  const zone = zones.find((z) =>
-                    z.districts.some((zd) => {
-                      const lzd = zd.toLowerCase();
-                      return lzd === fullTarget || lzd === simpleTarget;
-                    })
-                  );
-
-                  return (
-                    <option key={d} value={d}>
-                      {d} {zone ? (subtotal >= 1500 || zone.fee === 0 ? "— Ücretsiz Teslimat" : `— +${formatCurrency(zone.fee)}`) : "(Teslimat Dışı)"}
-                    </option>
-                  );
-                })}
-              </select>
-              {errors.district && (
-                <p className="mt-1 text-xs text-destructive">{errors.district.message}</p>
-              )}
-            </div>
-          </div>
-
-          {/* Bölge Eşleşme & Teslimat Durumu Göstergesi */}
-          {selectedDistrict && (
-            matchedZone ? (
-              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-950 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" weight="fill" />
-                  <span>
-                    <strong>{matchedZone.name}</strong> teslimat bölgesindesiniz.
-                  </span>
-                </div>
-                <span className="font-bold text-emerald-800">
-                  {subtotal >= 1500 || matchedZone.fee === 0
-                    ? "Ücretsiz Teslimat"
-                    : `Kurye: ${formatCurrency(matchedZone.fee)}`}
-                </span>
-              </div>
-            ) : (
-              <div className="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-900 flex items-start gap-2.5">
-                <WarningCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" weight="fill" />
-                <div className="leading-relaxed">
-                  <strong>Teslimat Yapılamıyor:</strong> Üzgünüz, seçtiğiniz <strong>{selectedCity} / {selectedDistrict}</strong> bölgesine şu anda çiçek gönderim hizmetimiz bulunmamaktadır. Lütfen teslimat bölgelerimizdeki bir ilçeyi seçiniz.
-                </div>
-              </div>
-            )
           )}
-
-          <div>
-            <Label htmlFor="addressLine" className="text-xs font-bold text-slate-700">
-              Açık Adres (Sokak, Bina No, Daire, Varsa İş Yeri / Hastane / Kat Bilgisi)
-            </Label>
-            <Textarea
-              id="addressLine"
-              placeholder="Kuryemizin çiçeği özenle ulaştırması için detaylı adres girin..."
-              {...register("addressLine")}
-              className="mt-1.5 rounded-xl min-h-[70px] text-xs"
-            />
-            {errors.addressLine && (
-              <p className="mt-1 text-xs text-destructive">{errors.addressLine.message}</p>
-            )}
+          <div id="district" tabIndex={-1} className="outline-none">
+            <DistrictSelect city={city} district={district} onChange={setDeliveryLocation} invalid={error?.field === "district"} />
+            {fieldError("district") && <p role="alert" className="mt-1.5 text-sm font-medium text-destructive">{fieldError("district")}</p>}
+            {zone && <p className="mt-2 text-sm text-muted-foreground">{zone.name}, teslimat {zone.fee > 0 ? formatCurrency(zone.fee) : "ücretsiz"}.</p>}
           </div>
-        </fieldset>
-
-        {/* 3. Teslimat Zamanı, Hediye Kartı ve Tercihler */}
-        <fieldset className="flex flex-col gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
-          <legend className="mb-2 font-heading text-base font-bold text-slate-900 flex items-center gap-2">
-            <Gift className="h-5 w-5 text-emerald-700" />
-            <span>3. Teslimat Zamanı & Hediye Notu</span>
-          </legend>
-          
+          <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+            <Field label="Mahalle" htmlFor="neighborhood"><Input {...text("neighborhood")} autoComplete="off" /></Field>
+            <Field label="Açık adres" htmlFor="addressLine" error={fieldError("addressLine")} hint="Sokak, bina, kat, daire. İş yeriyse şirket adını da yazın.">
+              <Input {...text("addressLine")} autoComplete="off" />
+            </Field>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="deliveryDate" className="text-xs font-bold text-slate-700">
-                Teslimat Tarihi
-              </Label>
-              <Input
-                id="deliveryDate"
-                type="date"
-                min={todayStr}
-                {...register("deliveryDate")}
-                className="mt-1.5 rounded-xl text-xs font-medium"
-              />
-              {errors.deliveryDate && (
-                <p className="mt-1 text-xs text-destructive">{errors.deliveryDate.message}</p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="deliveryTimeSlot" className="text-xs font-bold text-slate-700">
-                Teslimat Saat Dilimi
-              </Label>
-              <select
-                id="deliveryTimeSlot"
-                {...register("deliveryTimeSlot")}
-                className="mt-1.5 flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium"
-                defaultValue=""
-              >
-                <option value="" disabled>
-                  Saat dilimi seçin
-                </option>
-                {timeSlots.map((slot) => (
-                  <option key={slot.value} value={slot.value}>
-                    {slot.label}
-                  </option>
-                ))}
-              </select>
-              {errors.deliveryTimeSlot && (
-                <p className="mt-1 text-xs text-destructive">
-                  {errors.deliveryTimeSlot.message}
-                </p>
-              )}
-            </div>
+            <Field label="Alıcının adı soyadı" htmlFor="recipientName" error={fieldError("recipientName")}><Input {...text("recipientName")} autoComplete="off" /></Field>
+            <Field label="Alıcının cep telefonu" htmlFor="recipientPhone" error={fieldError("recipientPhone")} hint="Yalnızca teslimat için ararız.">
+              <Input {...text("recipientPhone")} type="tel" inputMode="tel" placeholder="05XX XXX XX XX" autoComplete="off" />
+            </Field>
           </div>
+          {customer && (
+            <Checkbox checked={form.saveAddress} onChange={(checked) => set("saveAddress", checked)}>Bu adresi hesabıma kaydet</Checkbox>
+          )}
+        </Section>
 
-          {/* Hediye Kart Notu */}
-          <div className="space-y-1.5 pt-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="cardMessage" className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <ChatText className="h-4 w-4 text-emerald-700" />
-                <span>Hediye Kartı Notunuz (Ücretsiz)</span>
-              </Label>
-              <CardMessageTemplates onSelectMessage={(msg) => setValue("cardMessage", msg)} />
-            </div>
-            <Textarea
-              id="cardMessage"
-              placeholder="Çiçeğin yanına eklenecek zarif tebrik veya sevgi mesajınızı yazın..."
-              {...register("cardMessage")}
-              className="rounded-xl min-h-[70px] text-xs"
-            />
-            <div className="flex justify-end text-[10px] text-muted-foreground">
-              <span>{cardMessageValue.length}/300 karakter</span>
-            </div>
-          </div>
-
-          {/* Kurdele Rengi Seçimi */}
-          <div className="pt-2">
-            <Label className="text-xs font-bold text-slate-700">Hediye Kurdele Tercihi</Label>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {RIBBON_COLORS.map((r) => (
+        <Section title="Ne zaman?">
+          <fieldset>
+            <legend className="sr-only">Teslimat günü</legend>
+            <div id="deliveryDate" tabIndex={-1} className="grid grid-cols-2 gap-2 outline-none sm:grid-cols-3 lg:grid-cols-6">
+              {days.map((day, index) => (
                 <button
-                  key={r.name}
+                  key={day}
                   type="button"
-                  onClick={() => setSelectedRibbon(r.name)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
-                    selectedRibbon === r.name
-                      ? "border-slate-900 bg-slate-900 text-white shadow-2xs"
-                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                  }`}
+                  aria-pressed={form.deliveryDate === day}
+                  disabled={!isDayOpen(day)}
+                  onClick={() => setForm((current) => ({ ...current, deliveryDate: day }))}
+                  className="rounded-lg border border-input px-3 py-2.5 text-left hover:border-primary disabled:opacity-45 aria-pressed:border-primary aria-pressed:bg-emerald-50 aria-pressed:ring-1 aria-pressed:ring-primary"
                 >
-                  <span className={`h-2.5 w-2.5 rounded-full ${r.color} shrink-0`} />
-                  <span>{r.name}</span>
+                  <span className="block font-medium">{index === 0 ? "Bugün" : index === 1 ? "Yarın" : dayToDate(day).toLocaleDateString("tr-TR", { weekday: "long", timeZone: "UTC" })}</span>
+                  <span className="block text-sm text-muted-foreground">{dayToDate(day).toLocaleDateString("tr-TR", { day: "numeric", month: "long", timeZone: "UTC" })}</span>
                 </button>
               ))}
-            </div>
-          </div>
-
-          {/* Gizli / İsimsiz Gönderim Checkbox */}
-          <div className="mt-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3">
-            <input
-              type="checkbox"
-              id="isAnonymous"
-              {...register("isAnonymous")}
-              className="mt-0.5 h-4 w-4 rounded-md border-slate-300 text-primary"
-            />
-            <div>
-              <label htmlFor="isAnonymous" className="text-xs font-bold text-slate-900 cursor-pointer flex items-center gap-1.5">
-                <EyeSlash className="h-4 w-4 text-slate-700" />
-                <span>İsimsiz / Gizli Gönderim Yap</span>
+              <label className={cn("rounded-lg border border-input px-3 py-2.5 focus-within:border-primary", form.deliveryDate && !days.includes(form.deliveryDate) && "border-primary bg-emerald-50 ring-1 ring-primary")}>
+                <span className="block font-medium">Başka gün</span>
+                <input
+                  type="date"
+                  min={today}
+                  max={addDays(today, MAX_DELIVERY_DAYS_AHEAD)}
+                  value={days.includes(form.deliveryDate) ? "" : form.deliveryDate}
+                  onChange={(event) => set("deliveryDate", event.target.value)}
+                  className="w-full bg-transparent text-sm outline-none"
+                />
               </label>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                İşaretlerseniz, hediye kartında ve teslimat esnasında gönderici isminiz alıcı ile kesinlikle paylaşılmaz.
+            </div>
+            {fieldError("deliveryDate") && <p role="alert" className="mt-2 text-sm font-medium text-destructive">{fieldError("deliveryDate")}</p>}
+          </fieldset>
+          {form.deliveryDate && (
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">{formatDeliveryDay(dayToDate(form.deliveryDate))} için saat</legend>
+              <div id="deliverySlotId" tabIndex={-1} className="grid gap-2 outline-none sm:grid-cols-2">
+                {slots.map((slot) => {
+                  const problem = slotProblem(form.deliveryDate, slot);
+                  return (
+                    <label key={slot.id} className={cn("flex cursor-pointer items-center justify-between rounded-lg border border-input px-4 py-3 has-checked:border-primary has-checked:bg-emerald-50 has-checked:ring-1 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-ring", problem && "cursor-not-allowed opacity-45")}>
+                      <input type="radio" name="slot" className="sr-only" disabled={Boolean(problem)} checked={form.deliverySlotId === slot.id && !problem} onChange={() => set("deliverySlotId", slot.id)} />
+                      <span className="font-medium tabular-nums">{slot.startTime} – {slot.endTime}</span>
+                      <span className="text-sm text-muted-foreground">{problem ?? slot.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              {fieldError("deliverySlotId") && <p role="alert" className="mt-2 text-sm font-medium text-destructive">{fieldError("deliverySlotId")}</p>}
+            </fieldset>
+          )}
+        </Section>
+
+        <Section title="Kartta ne yazsın?">
+          <TemplatePicker templates={templates} onPick={setCardMessage} />
+          <div className="rounded-2xl bg-mist p-5 sm:p-8">
+            <div className="gift-card mx-auto max-w-md p-6">
+              <label htmlFor="cardMessage" className="sr-only">Kart notu</label>
+              <Textarea
+                id="cardMessage"
+                rows={4}
+                maxLength={CARD_LIMIT}
+                value={cardMessage}
+                onChange={(event) => setCardMessage(event.target.value)}
+                placeholder="Notunuzu buraya yazın ya da boş bırakın"
+                className="resize-none rounded-none border-0 bg-transparent p-0 font-hand text-[1.75rem]! leading-[1.15] focus-visible:ring-0"
+              />
+              <p className="mt-2 flex justify-between text-sm text-slate-600">
+                <span>{form.isAnonymous ? "İsimsiz" : form.senderName}</span>
+                <span className="tabular-nums">{cardMessage.length}/{CARD_LIMIT}</span>
               </p>
             </div>
           </div>
-        </fieldset>
+          <Checkbox checked={form.isAnonymous} onChange={(checked) => set("isAnonymous", checked)}>Adımı alıcıya söylemeyin</Checkbox>
+          <Field label="Kurdele rengi" htmlFor="ribbonColor" className="max-w-xs">
+            <select id="ribbonColor" value={form.ribbonColor} onChange={(event) => set("ribbonColor", event.target.value)} className="h-11 w-full rounded-lg border border-input bg-white px-3">
+              {RIBBONS.map((ribbon) => <option key={ribbon}>{ribbon}</option>)}
+            </select>
+          </Field>
+        </Section>
 
-        {/* 4. Ödeme / Doğrulama Bilgileri */}
-        {iyzicoEnabled ? (
-          <fieldset className="flex flex-col gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
-            <legend className="mb-2 font-heading text-base font-bold text-slate-900 flex items-center gap-2">
-              <CreditCard className="h-5 w-5 text-emerald-700" />
-              <span>4. Güvenli Ödeme Doğrulama</span>
-            </legend>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="identityNumber" className="text-xs font-bold text-slate-700">
-                  T.C. Kimlik No (BDDK/İyzico Zorunlu)
-                </Label>
-                <Input
-                  id="identityNumber"
-                  inputMode="numeric"
-                  maxLength={11}
-                  required
-                  placeholder="11 Haneli T.C. Kimlik No"
-                  {...register("identityNumber")}
-                  className="mt-1.5 rounded-xl text-xs font-mono"
-                />
-                {errors.identityNumber && (
-                  <p className="mt-1 text-xs text-destructive">
-                    {errors.identityNumber.message}
-                  </p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="email" className="text-xs font-bold text-slate-700">
-                  Fatura E-posta Adresi
-                </Label>
-                <Input id="email" type="email" placeholder="hello@example.com" {...register("email")} className="mt-1.5 rounded-xl text-xs" />
-                {errors.email && (
-                  <p className="mt-1 text-xs text-destructive">{errors.email.message}</p>
-                )}
-              </div>
+        <Section title="Sizin bilgileriniz">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Adınız soyadınız" htmlFor="senderName" error={fieldError("senderName")}><Input {...text("senderName")} autoComplete="name" /></Field>
+            <Field label="Cep telefonunuz" htmlFor="senderPhone" error={fieldError("senderPhone")}><Input {...text("senderPhone")} type="tel" inputMode="tel" placeholder="05XX XXX XX XX" autoComplete="tel" /></Field>
+            <Field label="E-posta adresiniz" htmlFor="email" error={fieldError("email")} hint="Sipariş durumunu buraya göndeririz." className="sm:col-span-2">
+              <Input {...text("email")} type="email" autoComplete="email" />
+            </Field>
+          </div>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Fatura</legend>
+            <div className="flex gap-2">
+              {(["INDIVIDUAL", "CORPORATE"] as const).map((type) => (
+                <label key={type} className="cursor-pointer rounded-full border border-input px-5 py-2.5 font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+                  <input type="radio" name="billingType" className="sr-only" checked={form.billingType === type} onChange={() => set("billingType", type)} />
+                  {type === "INDIVIDUAL" ? "Bireysel" : "Şirket adına"}
+                </label>
+              ))}
             </div>
           </fieldset>
-        ) : (
-          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-700 font-medium flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-emerald-700 shrink-0" />
-            <span>Siparişiniz test modunda kaydedilecek ve kurye ataması yapılacaktır.</span>
-          </div>
-        )}
-      </div>
-
-      {/* Sipariş Özeti Sağ Kolonu */}
-      <div className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
-        <h2 className="font-heading text-base font-bold text-slate-900 border-b pb-3">Sipariş Özeti</h2>
-        
-        {/* Ürün Listesi */}
-        <ul className="flex flex-col gap-2.5 text-xs">
-          {items.map((item) => (
-            <li key={item.variantId} className="flex justify-between gap-2 pb-2 border-b border-slate-100">
-              <span className="text-slate-700 font-medium">
-                {item.productName} ({item.variantLabel}) × {item.quantity}
-              </span>
-              <span className="shrink-0 font-bold text-slate-900 tabular-nums">
-                {formatCurrency(item.price * item.quantity)}
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        {/* Kupon Kodu Kutusu */}
-        <div className="pt-1">
-          <Label className="text-xs font-bold text-slate-700 flex items-center gap-1 mb-1.5">
-            <Tag className="h-3.5 w-3.5 text-emerald-700" />
-            <span>İndirim Kuponu</span>
-          </Label>
-          <div className="flex gap-2">
-            <Input
-              type="text"
-              placeholder="Kod (Örn: BAHAR10)"
-              value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value)}
-              className="h-9 text-xs uppercase rounded-xl"
-            />
-            <Button
-              type="button"
-              onClick={handleApplyCoupon}
-              size="sm"
-              className="h-9 px-4 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800"
-            >
-              Uygula
-            </Button>
-          </div>
-          {appliedCoupon && (
-            <p className="text-[11px] font-bold text-emerald-700 mt-1.5">
-              ✓ {appliedCoupon} uygulandı!
-            </p>
-          )}
-          {couponError && (
-            <p className="text-[11px] font-bold text-destructive mt-1.5">
-              {couponError}
-            </p>
-          )}
-        </div>
-
-        {/* Hesaplama */}
-        <div className="flex flex-col gap-2 text-xs pt-2 border-t border-slate-100">
-          <div className="flex justify-between text-slate-600">
-            <span>Ara Toplam</span>
-            <span className="font-semibold tabular-nums">{formatCurrency(subtotal)}</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
-            <span>Teslimat Ücreti</span>
-            <span className="font-semibold tabular-nums">
-              {deliveryFee === 0 ? (
-                <strong className="text-emerald-700">Ücretsiz</strong>
-              ) : (
-                formatCurrency(deliveryFee)
-              )}
-            </span>
-          </div>
-          {discountAmount > 0 && (
-            <div className="flex justify-between text-rose-600 font-bold">
-              <span>Kupon İndirimi</span>
-              <span className="tabular-nums">-{formatCurrency(discountAmount)}</span>
+          {form.billingType === "CORPORATE" && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Şirket unvanı" htmlFor="companyName" error={fieldError("companyName")} className="sm:col-span-2"><Input {...text("companyName")} autoComplete="organization" /></Field>
+              <Field label="Vergi dairesi" htmlFor="taxOffice" error={fieldError("taxOffice")}><Input {...text("taxOffice")} /></Field>
+              <Field label="Vergi numarası" htmlFor="taxNumber" error={fieldError("taxNumber")}><Input {...text("taxNumber")} inputMode="numeric" maxLength={11} /></Field>
+              <Field label="Fatura adresi" htmlFor="billingAddress" error={fieldError("billingAddress")} className="sm:col-span-2"><Input {...text("billingAddress")} /></Field>
             </div>
           )}
+        </Section>
+
+        <Section title="Ödeme">
+          <fieldset className="space-y-2">
+            <legend className="sr-only">Ödeme yöntemi</legend>
+            {paymentMethods.map((method) => (
+              <label key={method} className="flex cursor-pointer items-start gap-3 rounded-lg border border-input px-4 py-3.5 has-checked:border-primary has-checked:bg-emerald-50 has-checked:ring-1 has-checked:ring-primary">
+                <input type="radio" name="paymentMethod" checked={paymentMethod === method} onChange={() => setPaymentMethod(method)} className="mt-1 size-4 accent-primary" />
+                <span>
+                  <span className="block font-medium">{METHOD_TEXT[method].title}</span>
+                  <span className="block text-muted-foreground">{METHOD_TEXT[method].text}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {paymentMethod === "IYZICO" && (
+            <Field label="T.C. kimlik numaranız" htmlFor="identityNumber" error={fieldError("identityNumber")} hint="iyzico ödeme için ister. Sipariş kaydımızda saklamayız." className="max-w-xs">
+              <Input id="identityNumber" inputMode="numeric" maxLength={11} autoComplete="off" value={identityNumber} aria-invalid={error?.field === "identityNumber" || undefined} onChange={(event) => setIdentityNumber(event.target.value.replace(/\D/g, ""))} />
+            </Field>
+          )}
+        </Section>
+      </div>
+
+      <div className="space-y-5 rounded-2xl bg-secondary p-6 lg:sticky lg:top-40">
+        <OrderSummary
+          items={items}
+          quote={quote}
+          district={district}
+          couponCode={form.couponCode}
+          onCouponChange={(code) => set("couponCode", code)}
+          couponError={fieldError("couponCode")}
+        />
+        <PreInformation
+          seller={seller}
+          buyer={{ name: form.senderName, email: form.email, phone: form.senderPhone }}
+          items={items}
+          quote={quote}
+          delivery={form.deliveryDate ? formatDeliveryDay(dayToDate(form.deliveryDate)) : null}
+          address={[form.neighborhood, form.addressLine, district, city].filter(Boolean).join(", ")}
+          paymentTitle={METHOD_TEXT[paymentMethod].title}
+        />
+        <div>
+          <Checkbox id="agreementAccepted" checked={agreed} onChange={(checked) => { setAgreed(checked); if (error?.field === "agreementAccepted") setError(null); }}>
+            Ön bilgilendirme formunu ve{" "}
+            <a href="/mesafeli-satis-sozlesmesi" target="_blank" className="underline underline-offset-4">mesafeli satış sözleşmesini</a> okudum, kabul ediyorum.
+          </Checkbox>
+          {fieldError("agreementAccepted") && <p role="alert" className="mt-1.5 text-sm font-medium text-destructive">{fieldError("agreementAccepted")}</p>}
         </div>
-
-        {/* Genel Toplam */}
-        <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline">
-          <span className="text-sm font-bold text-slate-900">Ödenecek Tutar</span>
-          <span className="text-2xl font-black text-slate-900 tabular-nums">
-            {formatCurrency(total)}
-          </span>
-        </div>
-
-        {submitError && (
-          <div className="flex items-start gap-2 rounded-xl bg-destructive/10 p-3 text-xs text-destructive font-medium">
-            <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{submitError}</span>
-          </div>
-        )}
-
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full h-12 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? "Sipariş Kaydediliyor..." : `Siparişi Onayla • ${formatCurrency(total)}`}
+        {quote?.problem && <p role="alert" className="font-medium text-destructive">{quote.problem}</p>}
+        <Button type="submit" size="lg" className="w-full" disabled={pending || Boolean(quote?.problem)}>
+          {pending ? "Siparişiniz oluşturuluyor" : paymentMethod === "IYZICO" ? "Ödemeye geç" : "Siparişi ver"}
         </Button>
+        {error?.field && error.field !== "agreementAccepted" && <p className="text-sm font-medium text-destructive">{error.message}</p>}
       </div>
     </form>
   );
 }
 
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-5">
+      <h2 className="font-heading text-2xl font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
 
+function Checkbox({ id, checked, onChange, children }: { id?: string; checked: boolean; onChange: (checked: boolean) => void; children: React.ReactNode }) {
+  return (
+    <label className="flex items-start gap-3">
+      <input id={id} type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="mt-0.5 size-5 shrink-0 accent-primary" />
+      <span>{children}</span>
+    </label>
+  );
+}
+
+function TemplatePicker({ templates, onPick }: { templates: Template[]; onPick: (message: string) => void }) {
+  const categories = [...new Set(templates.map((template) => template.category))];
+  const [category, setCategory] = useState<string | null>(null);
+  if (categories.length === 0) return null;
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Hazır not önerileri">
+        {categories.map((name) => (
+          <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(category === name ? null : name)} className="min-h-10 rounded-full bg-secondary px-4 font-medium hover:bg-mist aria-pressed:bg-primary aria-pressed:text-white">{name}</button>
+        ))}
+      </div>
+      {category && (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {templates.filter((template) => template.category === category).map((template) => (
+            <li key={template.title + template.message}>
+              <button type="button" onClick={() => onPick(template.message)} className="h-full w-full rounded-lg border border-border px-4 py-3 text-left hover:border-primary">{template.message}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

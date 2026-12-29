@@ -1,47 +1,28 @@
-import { auth } from "@/lib/auth";
+import type { Metadata } from "next";
+import { AccountShell } from "@/components/account/account-shell";
+import { DeleteAccountForm, PasswordForm, ProfileForm } from "@/components/account/profile-forms";
+import { requireCustomer } from "@/lib/customer";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
-import { ProfileFormClient } from "@/components/account/profile-form-client";
-import { User } from "@phosphor-icons/react/ssr";
 
-export const metadata = {
-  title: "Üyelik Bilgilerim | Florist Commerce",
-};
+export const metadata: Metadata = { title: "Üyelik bilgilerim", robots: { index: false } };
 
-export default async function UserProfilePage() {
-  const session = await auth();
-  if (!session?.user?.id) {
-    redirect("/giris?callbackUrl=/hesabim/uyelik-bilgileri");
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { name: true, email: true, phone: true },
-  });
-
-  if (!user) {
-    redirect("/giris");
-  }
-
+export default async function ProfilePage() {
+  const { id } = await requireCustomer("/hesabim/uyelik-bilgileri");
+  const user = await prisma.user.findUniqueOrThrow({ where: { id } });
+  const heading = "mb-5 font-heading text-2xl font-semibold";
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2.5">
-          <User className="h-7 w-7 text-emerald-700" />
-          Üyelik Bilgilerim & Hesap Ayarları
-        </h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Profil bilgilerinizi, iletişim tercihlerinizi ve hesap güvenliğinizi yönetin.
-        </p>
+    <AccountShell title="Üyelik bilgilerim">
+      <div className="space-y-12">
+        <ProfileForm user={{ name: user.name ?? "", email: user.email, phone: user.phone ?? "", marketingConsent: user.marketingConsent }} />
+        <section><h2 className={heading}>Şifre</h2><PasswordForm /></section>
+        {user.role === "CUSTOMER" && (
+          <section>
+            <h2 className={heading}>Hesabı sil</h2>
+            <p className="mb-5 max-w-xl text-muted-foreground">Adresleriniz, hatırlatıcılarınız, favorileriniz ve yorumlarınız silinir. Yasal saklama süresi olan sipariş kayıtları hesabınızla bağı koparılarak tutulur.</p>
+            <DeleteAccountForm />
+          </section>
+        )}
       </div>
-
-      <ProfileFormClient
-        initialUser={{
-          name: user.name || "",
-          email: user.email || "",
-          phone: user.phone || "",
-        }}
-      />
-    </div>
+    </AccountShell>
   );
 }

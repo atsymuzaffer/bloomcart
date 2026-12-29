@@ -1,45 +1,33 @@
-import { auth } from "@/lib/auth";
+import type { Metadata } from "next";
+import { AccountShell } from "@/components/account/account-shell";
+import { SupportForm } from "@/components/account/support-form";
+import { requireCustomer } from "@/lib/customer";
+import { formatDateTime } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
-import { SupportMessagesClient } from "@/components/account/support-messages-client";
-import { ChatCircleDots } from "@phosphor-icons/react/ssr";
 
-export const metadata = {
-  title: "Mesaj ve Taleplerim | Florist Commerce",
-};
+export const metadata: Metadata = { title: "Mesajlarım", robots: { index: false } };
 
-export default async function UserMessagesPage() {
-  const session = await auth();
-  if (!session?.user?.email) {
-    redirect("/giris?callbackUrl=/hesabim/mesajlar");
-  }
-
-  const messages = await prisma.contactMessage.findMany({
-    where: { email: session.user.email },
-    orderBy: { createdAt: "desc" },
-  });
-
-  const formatted = messages.map((m) => ({
-    id: m.id,
-    subject: m.subject,
-    message: m.message,
-    isRead: m.isRead,
-    createdAt: m.createdAt.toISOString(),
-  }));
-
+export default async function MessagesPage() {
+  const { id: userId } = await requireCustomer("/hesabim/mesajlar");
+  const [messages, orders] = await Promise.all([
+    // Doğrulanmamış e-posta üzerinden başkasının mesajı görünmesin diye hesap kimliğiyle aranır
+    prisma.contactMessage.findMany({ where: { userId }, orderBy: { createdAt: "desc" } }),
+    prisma.order.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 20, select: { orderNumber: true } }),
+  ]);
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mb-8">
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2.5">
-          <ChatCircleDots className="h-7 w-7 text-emerald-700" />
-          Mesaj ve Taleplerim
-        </h1>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Müşteri temsilcilerimizle yaptığınız yazışmalar ve destek talepleriniz.
-        </p>
-      </div>
-
-      <SupportMessagesClient messages={formatted} />
-    </div>
+    <AccountShell title="Mesajlarım">
+      <SupportForm orderNumbers={orders.map((order) => order.orderNumber)} />
+      {messages.length > 0 && (
+        <ul className="mt-10 divide-y divide-border border-y border-border">
+          {messages.map((message) => (
+            <li key={message.id} className="space-y-2 py-5">
+              <p className="flex flex-wrap justify-between gap-2"><span className="text-lg font-semibold">{message.subject}</span><span className="text-sm text-muted-foreground">{formatDateTime(message.createdAt)}</span></p>
+              <p className="whitespace-pre-line">{message.message}</p>
+              {message.replyNote ? <p className="whitespace-pre-line rounded-xl bg-emerald-50 p-4"><strong>Yanıtımız:</strong> {message.replyNote}</p> : <p className="text-sm text-muted-foreground">Yanıt bekliyor</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </AccountShell>
   );
 }
