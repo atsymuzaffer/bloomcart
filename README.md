@@ -2,9 +2,9 @@
 
 A full-stack, Turkish-language flower and gift shop. This repository contains the application source, with a small synthetic catalog for local development.
 
-- **Storefront:** catalog, search, favorites, cart, checkout, delivery, and order tracking.
-- **Administration:** products, orders, customers, delivery, campaigns, media, and CMS.
-- **Stack:** Next.js App Router, React, TypeScript, Tailwind CSS, PostgreSQL, Prisma, and Auth.js. Iyzico, Resend, and Cloudinary are optional integrations.
+- **Storefront:** catalog with filters, search, favourites, gift-card notes, cart, checkout with district-based delivery slots, order tracking, reviews, stock alerts, special-day reminders, newsletter, blog.
+- **Administration:** orders with courier slip and card printing, refunds, stock, sales reports, customers, coupons, delivery zones and slot capacity, reviews, messages, corporate requests, home page builder, CMS, permissions, and an audit log.
+- **Stack:** Next.js App Router, React, TypeScript, Tailwind CSS, PostgreSQL, Prisma, and Auth.js. Iyzico and Resend are optional integrations.
 
 ## Local setup
 
@@ -26,11 +26,41 @@ npm run db:setup
 npm run dev
 ```
 
-Open [the storefront](http://localhost:3000) or [the admin sign-in](http://localhost:3000/admin/login). Update the store name, contact information, and policies before accepting orders. The sample artwork is a local SVG; real uploads are not tracked in Git. For production, use durable storage and restrict upload permissions and presets.
+Open [the storefront](http://localhost:3000) or [the admin sign-in](http://localhost:3000/admin/login). The sample artwork is local SVG; real uploads are not tracked in Git.
 
-## Optional integrations
+## Upgrading a database created with `prisma db push`
 
-Configure payments with your own Iyzico sandbox credentials first. Leave payment, email, and cloud uploads unconfigured until you have a suitable account and settings. Store all private configuration outside Git.
+Earlier versions set the database up with `db push`, which leaves no migration history. Take a backup, then check what differs from the migrations before you mark any as applied:
+
+```sh
+npx prisma migrate status
+npx prisma migrate resolve --applied 20260820120707_init
+npx prisma migrate resolve --applied 20260820150000_add_order_customer_email
+npx prisma migrate resolve --applied 20261228090000_catch_up_schema
+npm run db:migrate
+```
+
+Only `20261229090000_store_modules` is new to such a database. Try this on a copy first. If you do not need the old data, create an empty database and run `npm run db:setup` instead.
+
+## Going live
+
+The admin start page lists whatever is still missing. In short:
+
+1. **Payment.** Settings, Payment: enter the Iyzico keys and turn test mode off, or enable bank transfer with an IBAN. With neither, the shop runs in demo mode: orders are saved and no money is taken.
+2. **E-mail.** Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` with a domain verified at Resend.
+3. **Company details and legal texts.** Fill in the legal identity in Settings. The contracts, privacy notice and refund terms are templates and need a lawyer's review. To replace one, create a page in the admin panel with the same address, for example `gizlilik-politikasi`.
+4. **Delivery.** Only districts that belong to an active delivery zone accept orders.
+5. **Scheduled jobs.** Set `CRON_SECRET` and call the endpoint every 10 to 15 minutes. It closes expired card payments, sends reminders and stock alerts:
+
+   ```sh
+   curl -H "Authorization: Bearer $CRON_SECRET" https://your-shop.example/api/cron
+   ```
+6. **Uploads.** Set `UPLOAD_DIR` to a persistent disk. Hosts without one (most serverless platforms) lose uploaded images on each deploy.
+7. **Proxy.** Rate limits use the client address from the proxy headers, so the app should only be reachable through your proxy.
+
+`GET /api/health` returns 200 while the app and database respond.
+
+## Demo data
 
 For a disposable demo database, set `DEMO_EXPORT_DATABASE_URL` and run `npx tsx scripts/export-demo-db.ts`. The exporter writes a numeric-price catalog with synthetic names to stdout. It does not export users, settings, contacts, orders, media, or credentials, and it never overwrites the checked-in fixture.
 
@@ -38,9 +68,12 @@ For a disposable demo database, set `DEMO_EXPORT_DATABASE_URL` and run `npx tsx 
 
 ```sh
 npm run lint
-npx tsc --noEmit
+npm run typecheck
+npm test
 npm run build
 ```
+
+The same steps run in GitHub Actions, together with the migrations and the seed on an empty database.
 
 ## License
 

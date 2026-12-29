@@ -22,7 +22,17 @@ export default async function CouponsPage() {
     },
     orderBy: { createdAt: "desc" },
   });
-  const usable = coupons.filter((coupon) => coupon.usageLimit === null || coupon.usedCount < coupon.usageLimit);
+  const used = await prisma.order.groupBy({
+    by: ["couponCode"],
+    where: { userId, couponCode: { in: coupons.map((coupon) => coupon.code) }, status: { notIn: ["CANCELLED", "REFUNDED"] } },
+    _count: true,
+  });
+  const timesUsed = new Map(used.map((row) => [row.couponCode, row._count]));
+  // Hakkı dolan kupon ödeme sayfasında reddedileceği için burada da gösterilmez
+  const usable = coupons.filter((coupon) =>
+    (coupon.usageLimit === null || coupon.usedCount < coupon.usageLimit) &&
+    (coupon.perUserLimit === null || (timesUsed.get(coupon.code) ?? 0) < coupon.perUserLimit)
+  );
 
   return (
     <AccountShell title="Kuponlarım" text="Kodu ödeme sayfasındaki kupon alanına yazın.">

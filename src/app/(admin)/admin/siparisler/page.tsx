@@ -51,7 +51,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
       <AdminTable head={["Sipariş", "Alıcı", "Teslimat", "Ürünler", "Tutar", "Durum"]} empty={orders.length === 0 && "Bu ölçütlere uyan sipariş yok."}>
         {orders.map((order) => (
           <tr key={order.id} className="hover:bg-secondary/60">
-            <td className={cellClass}><Link href={`/admin/siparisler/${order.id}`} className="font-semibold text-primary underline-offset-4 hover:underline">{order.orderNumber}</Link><span className="block text-sm text-muted-foreground">{formatDateTime(order.createdAt)}</span></td>
+            <td className={cellClass}><Link href={`/admin/siparisler/${order.id}`} className="whitespace-nowrap font-semibold text-primary underline-offset-4 hover:underline">{order.orderNumber}</Link><span className="block text-sm text-muted-foreground">{formatDateTime(order.createdAt)}</span></td>
             <td className={cellClass}>{order.recipientName}<span className="block text-sm text-muted-foreground">{(order.addressSnapshot as { district?: string }).district}</span></td>
             <td className={cellClass}>{formatDeliveryDay(order.deliveryDate)}<span className="block text-sm text-muted-foreground">{order.deliveryTimeSlot}</span></td>
             <td className={`${cellClass} max-w-56 text-sm`}>{order.items.map((item) => `${item.quantity} ${item.productNameSnapshot}`).join(", ")}</td>

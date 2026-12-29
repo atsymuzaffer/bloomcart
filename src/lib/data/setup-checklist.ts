@@ -28,7 +28,7 @@ export async function getSetupProblems(): Promise<SetupItem[]> {
     },
     !isEmailConfigured && {
       label: "E-posta gönderilmiyor",
-      detail: "Sipariş onayı, şifre yenileme ve hatırlatmalar için sunucuda RESEND_API_KEY ve EMAIL_FROM tanımlanmalı.",
+      detail: "Sipariş onayı, şifre yenileme ve hatırlatmalar için sunucuda RESEND_API_KEY ve RESEND_FROM_EMAIL tanımlanmalı.",
     },
     !process.env.CRON_SECRET && {
       label: "Zamanlanmış görevler kapalı",

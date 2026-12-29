@@ -84,7 +84,13 @@ export async function updateSiteSettings(input: SiteSettingsInput): Promise<{ su
   for (const key of ["iyzicoApiKey", "iyzicoSecretKey"] as const) {
     if (!data[key] || data[key].includes("•")) delete data[key];
   }
-  if (data.bankTransferEnabled && data.bankTransferInfo === null) {
+  // Form yalnızca değişen alanları gönderir; eksik olan kayıttan tamamlanır
+  const saved = await prisma.siteSettings.findUnique({
+    where: { id: "default" },
+    select: { bankTransferEnabled: true, bankTransferInfo: true },
+  });
+  const bankTransfer = { ...saved, ...data };
+  if (bankTransfer.bankTransferEnabled && !bankTransfer.bankTransferInfo) {
     return { success: false, error: "Havale/EFT için banka ve IBAN bilgisini yazın." };
   }
 

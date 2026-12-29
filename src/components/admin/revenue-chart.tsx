@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { dayToDate } from "@/lib/commerce/dates";
 import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const dayLabel = (day: string, weekday = false) =>
   dayToDate(day).toLocaleDateString("tr-TR", { day: "numeric", month: "short", ...(weekday ? { weekday: "long" } : {}), timeZone: "UTC" });
@@ -43,7 +44,7 @@ export function RevenueChart({ days }: { days: { day: string; value: number }[] 
             ))}
           </div>
           <div className="mt-2 flex text-sm text-muted-foreground" aria-hidden>
-            {days.map((d, index) => <span key={d.day} className="relative h-5 flex-1">{index % every === 0 && <span className="absolute left-0 whitespace-nowrap">{dayLabel(d.day)}</span>}</span>)}
+            {days.map((d, index) => <span key={d.day} className="relative h-5 flex-1">{index % every === 0 && <span className={cn("absolute left-0 whitespace-nowrap", (index / every) % 2 === 1 && "max-sm:hidden")}>{dayLabel(d.day)}</span>}</span>)}
           </div>
           {shown && active !== null && (
             <div role="status" className="pointer-events-none absolute -top-4 z-10 whitespace-nowrap rounded-lg border border-border bg-white px-3 py-2 shadow-md" style={{ left: `${((active + 0.5) / days.length) * 100}%`, transform: `translateX(-${(active / Math.max(1, days.length - 1)) * 100}%)` }}>

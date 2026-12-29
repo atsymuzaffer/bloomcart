@@ -18,7 +18,7 @@ export function OrderList({ orders }: { orders: (Order & { items: OrderItem[] })
                 </span>
               ))}
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 basis-1/2 sm:basis-0">
               <span className="block text-lg font-semibold">{order.recipientName} için</span>
               <span className="block text-muted-foreground">{formatDeliveryDay(order.deliveryDate)}</span>
               <span className="block text-sm text-muted-foreground">{order.orderNumber}</span>

@@ -23,7 +23,7 @@ export function CategoryRow({ title, categories }: { title?: string | null; cate
   return (
     <section className="container-shop">
       <SectionHeading title={title || "Kategoriler"} href="/cicekler" />
-      <ul className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 lg:gap-6">
+      <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 lg:gap-6">
         {categories.map((category) => (
           <li key={category.id} className="w-36 shrink-0 snap-start sm:w-44 lg:w-auto lg:flex-1">
             <Link href={`/kategori/${category.slug}`} className="group block">

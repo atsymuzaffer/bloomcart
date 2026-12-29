@@ -33,7 +33,7 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
           <AdminTable head={["Sipariş", "Alıcı", "Teslimat", "Tutar", "Durum"]} empty={customer.orders.length === 0 && "Henüz sipariş vermedi."}>
             {customer.orders.map((order) => (
               <tr key={order.id}>
-                <td className={cellClass}><Link href={`/admin/siparisler/${order.id}`} className="font-semibold text-primary underline-offset-4 hover:underline">{order.orderNumber}</Link></td>
+                <td className={cellClass}><Link href={`/admin/siparisler/${order.id}`} className="whitespace-nowrap font-semibold text-primary underline-offset-4 hover:underline">{order.orderNumber}</Link></td>
                 <td className={cellClass}>{order.recipientName}</td><td className={cellClass}>{formatDeliveryDay(order.deliveryDate)}</td>
                 <td className={`${cellClass} tabular-nums`}>{formatCurrency(Number(order.total))}</td><td className={cellClass}><StatusBadge status={order.status} /></td>
               </tr>

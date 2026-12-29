@@ -172,7 +172,7 @@ export function SiteHeader({ settings, nav }: { settings: PublicSiteSettings; na
         <nav aria-label="Kategoriler" className="hidden border-t border-border lg:block">
           <ul className="container-shop flex items-center gap-1">
             {nav.map((item) => (
-              <DesktopNavItem key={item.label} item={item} isActive={pathname === item.href} />
+              <DesktopNavItem key={item.label} item={item} isActive={pathname === item.href && !(item.href === "/cicekler" && item.children.length > 0)} />
             ))}
           </ul>
         </nav>

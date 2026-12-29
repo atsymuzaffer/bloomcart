@@ -34,8 +34,9 @@ export async function getIyzicoConfig() {
 
 export async function getIyzicoClient(): Promise<Iyzipay> {
   const config = await getIyzicoConfig();
-  if (!config.isConfigured || !config.apiKey || !config.secretKey) {
-    throw new Error("iyzico API anahtarları tanımlı veya aktif değil.");
+  // Kartla ödeme kapatılsa da eski siparişlerin sorgusu ve iadesi çalışmalı
+  if (!config.apiKey || !config.secretKey) {
+    throw new Error("iyzico API anahtarları tanımlı değil.");
   }
   return new Iyzipay({
     apiKey: config.apiKey,
